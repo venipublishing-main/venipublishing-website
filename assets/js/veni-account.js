@@ -173,6 +173,11 @@
       if (error) return setStatus(error.message, "error");
       redirectAfterAuth(form.dataset.successUrl || "../");
     });
+    // Enable sign-in only after its submit handler is installed.
+    for (const control of form.querySelectorAll("input, button[type=submit]")) {
+      control.disabled = false;
+    }
+    form.dataset.signInReady = "true";
   });
 
   document.querySelectorAll("[data-register-form]").forEach(form => {
