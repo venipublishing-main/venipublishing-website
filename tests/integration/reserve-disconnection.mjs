@@ -46,11 +46,20 @@ function cookie(response, name) {
 const admin = { ...json, apikey: state.SERVICE_ROLE_KEY, ...bearer(state.SERVICE_ROLE_KEY) };
 const clients = '/auth/v1/admin/oauth/clients';
 const registrations = [];
-async function register(name) {
+async function register(name, redirectUri = callback) {
   const registration = await payload(await auth(clients, { method: 'POST', headers: admin,
-    body: JSON.stringify({ name, redirect_uris: [callback], client_type: 'confidential',
+    body: JSON.stringify({ client_name: name, redirect_uris: [redirectUri], client_type: 'confidential',
       token_endpoint_auth_method: 'client_secret_basic' }) }), 'client registration');
   registrations.push(registration.client_id);
+  const persisted = await payload(await auth(clients + '/' + registration.client_id, { headers: admin }), 'client readback');
+  for (const client of [registration, persisted]) {
+    assert.equal(client.client_id, registration.client_id);
+    assert.equal(client.client_name, name);
+    assert.equal(client.client_type, 'confidential');
+    assert.equal(client.token_endpoint_auth_method, 'client_secret_basic');
+    assert.deepEqual(client.redirect_uris, [redirectUri]);
+  }
+  assert.ok(registration.client_secret, 'confidential credential received');
   return registration;
 }
 const varsFile = resolve(reserve, '.dev.vars');
@@ -60,6 +69,10 @@ try {
   assert.equal(version.version, 'v2.198.0', 'Match the hosted OAuth logout behavior');
   const primary = await register('Isolated Reserve staging');
   const other = await register('Isolated control application');
+  const performance = await register('Veni Performance staging', 'https://vf-performance-stg.veni-reserve.workers.dev/auth/veni/callback');
+  const storedName = execFileSync('docker', ['exec', 'supabase_db_veni_disconnect_1118',
+    'psql', '-XAt', '-U', 'postgres', '-c', "select client_name from auth.oauth_clients where client_name='Veni Performance staging' and deleted_at is null"], { encoding: 'utf8' });
+  assert.equal(storedName.trim(), 'Veni Performance staging');
   const vars = { SUPABASE_URL: provider, SUPABASE_PUBLISHABLE_KEY: state.PUBLISHABLE_KEY,
     VENI_ACCOUNT_MODE: 'shared', VENI_OAUTH_CLIENT_ID: primary.client_id,
     VENI_OAUTH_CLIENT_SECRET: primary.client_secret, VENI_OAUTH_COOKIE_KEY: randomBytes(32).toString('base64url') };
@@ -89,7 +102,8 @@ try {
     assert.equal(!details.redirect_url, fresh, 'unexpected fresh-consent requirement');
     if (details.redirect_url) return details.redirect_url;
     assert.equal(details.client.id, registration.client_id);
-    assert.equal(details.redirect_uri, callback);
+    assert.equal(details.redirect_uri, registration.redirect_uris[0]);
+    assert.equal(details.scope, 'email');
     if (!approve) return;
     return (await payload(await auth(endpoint + '/consent', { method: 'POST', headers: websiteHeaders,
       body: JSON.stringify({ action: 'approve' }) }), 'consent')).redirect_url;
@@ -110,11 +124,15 @@ try {
   }
   async function token(registration, fresh) {
     const verifier = randomBytes(32).toString('base64url');
+    const redirectUri = registration.redirect_uris[0];
+    const state = randomUUID();
     const params = new URLSearchParams({ response_type: 'code', client_id: registration.client_id,
-      redirect_uri: callback, scope: 'email', state: randomUUID(), code_challenge_method: 'S256',
+      redirect_uri: redirectUri, scope: 'email', state, code_challenge_method: 'S256',
       code_challenge: createHash('sha256').update(verifier).digest('base64url') });
     const target = await consent('/auth/v1/oauth/authorize?' + params, registration, fresh);
-    const body = new URLSearchParams({ grant_type: 'authorization_code', redirect_uri: callback,
+    assert.equal(new URL(target).searchParams.get('state'), state);
+    assert.equal(target.split('?')[0], redirectUri);
+    const body = new URLSearchParams({ grant_type: 'authorization_code', redirect_uri: redirectUri,
       code: new URL(target).searchParams.get('code'), code_verifier: verifier });
     const basic = Buffer.from(registration.client_id + ':' + registration.client_secret).toString('base64');
     return (await payload(await auth('/auth/v1/oauth/token', { method: 'POST',
@@ -125,6 +143,7 @@ try {
   assert.ok(a.Cookie !== b.Cookie, 'two independent Worker sessions');
   const jwt = await token(primary, false);
   const control = await token(other, true);
+  await token(performance, true);
   const target = '/api/tenants/' + randomUUID() + '/business-settings';
   const settings = () => app(target, { headers: bearer(jwt) });
   assert.equal((await settings()).status, 404, 'live session, no such tenant');
@@ -144,6 +163,8 @@ try {
   const pinnedCdn = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0';
   const assets = resolve(website, 'assets');
   let deletes = 0;
+  let expectedDelete = primary.client_id;
+  let performanceDeletes = 0;
   const successfulDelete = Promise.withResolvers();
   const releaseDelete = Promise.withResolvers();
   async function serveLocalWebsite(route) {
@@ -152,11 +173,15 @@ try {
     if (url.origin === site && /^\/(auth|rest)\/v1\//.test(url.pathname)) {
       if (route.request().method() === 'DELETE') {
         assert.equal(url.pathname, '/auth/v1/user/oauth/grants');
-        assert.ok(url.searchParams.get('client_id') === primary.client_id, 'only the registered Reserve client');
-        if (++deletes === 1) return route.fulfill({ status: 503, contentType: 'application/json',
+        assert.equal(url.searchParams.get('client_id'), expectedDelete, 'only the explicitly selected registered client');
+        if (expectedDelete === performance.client_id) {
+          ++performanceDeletes;
+        } else {
+          if (++deletes === 1) return route.fulfill({ status: 503, contentType: 'application/json',
           headers: { 'access-control-allow-origin': site }, body: '{"message":"Simulated provider outage"}' });
-        successfulDelete.resolve();
-        await releaseDelete.promise;
+          successfulDelete.resolve();
+          await releaseDelete.promise;
+        }
       }
       // Keep the virtual Website origin same-origin in Chromium. Every provider
       // response except the injected first failure comes from the real stack.
@@ -169,8 +194,10 @@ try {
       body: 'window.VENI_SUPABASE=' + JSON.stringify({ url: site, publishableKey: state.PUBLISHABLE_KEY }) });
     if (url.pathname === '/assets/js/veni-oauth-clients.js') {
       const registry = readFileSync(resolve(assets, 'js/veni-oauth-clients.js'), 'utf8');
-      return route.fulfill({ contentType: 'text/javascript',
-        body: registry.replace(/clientId: "[^"]+"/, 'clientId: "' + primary.client_id + '"') });
+      const localIds = { 'reserve-staging': primary.client_id, 'performance-staging': performance.client_id };
+      return route.fulfill({ contentType: 'text/javascript', body: registry +
+        '\nwindow.VENI_OAUTH_ALLOWED_CLIENTS = Object.freeze(window.VENI_OAUTH_ALLOWED_CLIENTS.map(app => ' +
+        'Object.freeze({...app, clientId: ' + JSON.stringify(localIds) + '[app.app]})));' });
     }
     const path = resolve(website, '.' + url.pathname);
     if (path.startsWith(assets + sep) && existsSync(path)) return route.fulfill({ path,
@@ -188,17 +215,23 @@ try {
     assert.ok(signedIn, 'Website session initialized');
   }
   await signInWebsite(page);
-  const disconnect = page.getByRole('button', { name: 'Disconnect Reserve staging', exact: true });
-  const status = page.locator('[data-connection-status]');
-  function controls(tab) {
-    const dialog = tab.getByRole('dialog', { name: 'Disconnect Reserve staging on all devices?', exact: true });
+  function controls(tab, product = 'Reserve') {
+    const card = tab.locator(product === 'Reserve' ? '#connected-applications' : '#performance-connection');
+    const dialog = card.getByRole('dialog', { name: 'Disconnect ' + product + ' staging on all devices?', exact: true });
     return {
-      dialog, open: tab.getByRole('button', { name: 'Disconnect Reserve staging', exact: true }),
+      card, dialog, open: card.getByRole('button', { name: 'Disconnect ' + product + ' staging', exact: true }),
+      status: card.locator('[data-connection-status]'),
+      retry: card.getByRole('button', { name: 'Retry', exact: true }),
       cancel: dialog.getByRole('button', { name: 'Cancel', exact: true }),
       confirm: dialog.getByRole('button', { name: 'Disconnect on all devices', exact: true }),
     };
   }
   const ui = controls(page);
+  const perfUI = controls(page, 'Performance');
+  const { status, open: disconnect } = ui;
+  await perfUI.card.getByText('Performance staging is connected.', { exact: true }).waitFor();
+  assert.equal(await perfUI.open.isVisible(), true);
+  assert.equal(await perfUI.retry.isVisible(), false);
   const focused = locator => locator.evaluate(el => el === document.activeElement);
   async function checkDevices() {
     for (const headers of [a, b]) {
@@ -251,11 +284,11 @@ try {
   await ui.cancel.press('Tab');
   assert.ok(await focused(ui.confirm));
   await ui.confirm.press('Enter');
-  await page.getByRole('button', { name: 'Retry', exact: true }).waitFor();
+  await ui.retry.waitFor();
   assert.match(await status.textContent(), /Could not confirm disconnection/);
   assert.equal(deletes, 1, 'one failed attempt');
   await checkDevices();
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await ui.retry.click();
   await ui.open.waitFor();
   assert.equal(deletes, 1, 'Retry only checks the grant');
   await Promise.all([ui.open.click(), peerUI.open.click()]);
@@ -263,7 +296,7 @@ try {
   try {
     await ui.confirm.dblclick();
     await Promise.race([successfulDelete.promise, delay(5000).then(() => { throw new Error('expected explicit DELETE'); })]);
-    assert.ok(await page.locator('[data-confirm-disconnection]').isDisabled());
+    assert.ok(await ui.card.locator('[data-confirm-disconnection]').isDisabled());
     assert.match(await status.innerText(), /Disconnecting/);
     // This tab explicitly confirms too, while the first request is in flight.
     await peerUI.confirm.click();
@@ -271,18 +304,22 @@ try {
   } finally {
     releaseDelete.resolve();
   }
-  await page.getByText('Reserve staging disconnected on all devices.', { exact: true }).waitFor();
-  await peer.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
+  await ui.card.getByText('Reserve staging disconnected on all devices.', { exact: true }).waitFor();
+  await peerUI.card.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
   assert.equal(deletes, 2);
   assert.equal(await disconnect.isVisible(), false);
-  const remaining = await page.evaluate(async () => {
+  const readGrants = () => page.evaluate(async () => {
     const { auth } = window.veniAccount.client;
     const { data, error } = await auth.oauth.listGrants();
     if (error) throw new Error('grant listing failed');
     return { user: (await auth.getUser()).data.user?.id, grants: data.map(grant => grant.client.id) };
   });
+  const remaining = await readGrants();
   assert.ok(remaining.user === websiteUser, 'Website account remains signed in');
-  assert.ok(remaining.grants.length === 1 && remaining.grants[0] === other.client_id, 'control grant remains');
+  assert.deepEqual(remaining.grants.sort(), [other.client_id, performance.client_id].sort(), 'both sibling grants remain');
+  assert.equal(await perfUI.status.innerText(), 'Performance staging is connected.');
+  assert.equal(await perfUI.open.isVisible(), true);
+  assert.equal(await ui.retry.isVisible(), false);
   for (const headers of [a, b]) {
     assert.equal((await app('/api/workspace/session', { headers })).status, 401);
     assert.equal((await app('/app', { headers })).status, 302);
@@ -294,10 +331,32 @@ try {
   });
   assert.ok((await payload(activeControl, 'control app session lookup')) === websiteUser);
   await page.reload();
-  await page.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
+  await ui.card.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
   assert.equal(await disconnect.isVisible(), false);
   const restart = await app('/auth/veni/start');
   await consent(restart.headers.get('location'), primary, true, false);
+  const reconnected = await device(true);
+  await page.reload();
+  await ui.open.waitFor();
+  expectedDelete = performance.client_id;
+  await perfUI.open.click();
+  await perfUI.cancel.click();
+  assert.equal(performanceDeletes, 0);
+  await perfUI.open.click();
+  await perfUI.confirm.click();
+  await perfUI.card.getByText('Performance staging disconnected on all devices.', { exact: true }).waitFor();
+  assert.equal(performanceDeletes, 1);
+  assert.equal(deletes, 2);
+  assert.equal(await perfUI.open.isVisible(), false);
+  assert.equal(await perfUI.retry.isVisible(), false);
+  await ui.card.getByText('Reserve staging is connected.', { exact: true }).waitFor();
+  assert.equal(await ui.open.isVisible(), true);
+  const afterPerformance = await readGrants();
+  assert.equal(afterPerformance.user, websiteUser);
+  assert.deepEqual(afterPerformance.grants.sort(), [primary.client_id, other.client_id].sort());
+  assert.equal((await app('/api/workspace/session', { headers: reconnected })).status, 200);
+  assert.equal((await auth('/auth/v1/user', { headers: bearer(control) })).status, 200);
+  console.log('PASS two-card isolation in both directions, persisted client metadata and confidential PKCE exchange.');
   console.log('PASS GoTrue v2.198.0: open, Cancel, Escape, backdrop, keyboard, reload and concurrent dismissals sent zero DELETEs. One simulated failed DELETE and one successful DELETE. Both Worker sessions and a bearer denied; Website and control app retained; fresh consent and empty workspace.');
 } finally {
   await browser?.close();
