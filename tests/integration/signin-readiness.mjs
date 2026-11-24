@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+async function run() {
 const [stack, toolchain] = process.argv.slice(2);
 const cli = process.env.SUPABASE_CLI || 'supabase';
 assert.match(readFileSync(path.join(stack, 'supabase/config.toml'), 'utf8'), /^project_id = "veni_signin_review"$/m);
@@ -23,11 +24,11 @@ const {id} = await create.json();
 assert.match(id,/^[0-9a-f-]{36}$/);
 let browser;
 try {
-  browser = await chromium.launch({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+  browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
   for (const initial of ['failed','delayed','normal']) {
     const ctx=await browser.newContext({serviceWorkers:'block'});
     const release=Promise.withResolvers();
-    let mode=initial, unsafeRequests=0, successfulPasswords=0;
+    let mode=initial, unsafeRequests=0, successfulPasswords=0, proxyFailed=false;
     await ctx.route('**/*',async route=>{
       const request=route.request(), url=new URL(request.url());
       if(url.searchParams.has('email') || url.searchParams.has('password') ||
@@ -42,7 +43,13 @@ try {
       }
       if(url.origin!==site) return route.abort();
       if(/^\/(auth|rest)\/v1\//.test(url.pathname)){
-        const response=await route.fetch({url:provider.origin+url.pathname+url.search,maxRedirects:0});
+        let response;
+        try {
+          response = await route.fetch({url: provider.origin + url.pathname + url.search, maxRedirects: 0});
+        } catch {
+          proxyFailed = true;
+          return route.abort();
+        }
         if(url.pathname==='/auth/v1/token' && url.searchParams.get('grant_type')==='password' && response.ok()) ++successfulPasswords;
         return route.fulfill({response});
       }
@@ -90,6 +97,8 @@ try {
       return ok && !closed.error;
     },id);
     assert.ok(sameSubject);assert.equal(unsafeRequests,0);assert.equal(successfulPasswords,1);
+    await ctx.unrouteAll({behavior:'wait'});
+    assert.equal(proxyFailed,false,'Local Auth proxy completed all requests');
     await ctx.close();
     console.log('PASS '+initial+' SDK, fresh Website login, safe resume, provider refresh and scoped sign-out');
   }
@@ -98,3 +107,11 @@ try {
   const deleted=await fetch(new URL('/auth/v1/admin/users/'+id,provider),{method:'DELETE',headers});
   assert.ok(deleted.ok,'Remove the disposable test identity');
 }
+
+}
+
+run().catch(error => {
+  const line = error.stack?.match(/signin-readiness\.mjs:(\d+)/)?.[1] ?? 'unknown';
+  console.error('FAIL Website sign-in safety at test line ' + line + ' (' + error.name + ')');
+  process.exitCode = 1;
+});
