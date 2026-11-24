@@ -127,7 +127,16 @@ export async function servers(clients){
       res.writeHead(200,{'Content-Type':mime(file),'Cache-Control':'no-store'});res.end(bytes);
     }catch{res.writeHead(500);res.end();}
   });
-  await Promise.all([[ssl,443],[wc,57431]].map(([s,p])=>new Promise((resolve,reject)=>s.once('error',reject).listen(p,'127.0.0.1',resolve))));
+  const tlsPort = providerOnly ? 57443 : 443;
+  const listen = (server, port) => new Promise((resolve, reject) =>
+    server.once('error', reject).listen(port, '127.0.0.1', resolve));
+  await listen(ssl, tlsPort);
+  try {
+    await listen(wc, 57431);
+  } catch (error) {
+    await new Promise(resolve => ssl.close(resolve));
+    throw error;
+  }
   return {stats,pin,marker,close:()=>Promise.all([ssl,wc].map(s=>new Promise(resolve=>{s.close(resolve);s.closeAllConnections();})))};
 }
 function mime(f){return ({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'})[path.extname(f)]||'application/octet-stream';}

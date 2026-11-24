@@ -60,15 +60,21 @@ jobs:
           (cd "$migrations"; test "$(find . -name '*.sql' | wc -l)" = 17; sha256sum -c "$suite/fixture-migrations.sha256")
           git -C website fetch --depth=1 origin 4aec019a4bab092b6f8c8de833262827c865b0d3
           supabase start --workdir "$stack" -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector > /dev/null
+      - name: Install pinned browser tooling
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright@1.61.1 @supabase/supabase-js@2.119.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Test Website consent, isolation, refresh and revocation
+        timeout-minutes: 6
         shell: bash
         run: |
           set -euo pipefail
           export DISPOSABLE_STACK="$RUNNER_TEMP/cold-oauth"
           export BROWSER_TOOLS="$RUNNER_TEMP/browser"
           export RESERVE_CHECKOUT="$GITHUB_WORKSPACE/reserve"
-          npm install --prefix "$BROWSER_TOOLS" playwright@1.61.1 @supabase/supabase-js@2.119.0
-          "$BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
           echo 'Testing actual Website, GoTrue and database with a disposable OAuth relying party.'
           node website/tests/integration/cold-oauth/matrix.mjs --provider-contract
       - name: Close disposable project

@@ -200,8 +200,11 @@ const workspace=c=>workerRequest(c,'/api/workspace');
 try{
   await register('performance',worker+'/auth/veni/callback');await register('reserve','https://vf-reserve-stg.veni-reserve.workers.dev/auth/veni/callback');
   server=await servers(clients);
+  const destination = providerOnly ? '127.0.0.1:57443' : '127.0.0.1';
+  const hostRules = [site, browserAPI, worker].map(origin => 'MAP ' + new URL(origin).hostname + ' ' + destination);
+  hostRules.push('MAP * ~NOTFOUND');
   browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args:['--disable-background-networking','--disable-quic','--no-proxy-server','--host-resolver-rules=MAP * 127.0.0.1','--ignore-certificate-errors-spki-list='+server.pin]});
+    args:['--disable-background-networking','--disable-quic','--no-proxy-server','--host-resolver-rules='+hostRules.join(', '),'--ignore-certificate-errors-spki-list='+server.pin]});
   console.log('Runtime Chrome '+browser.version()+'; Node '+process.version+'; GoTrue '+health.version);
   const a=await identity(true),b=await identity(true),n=await identity(false);
   stage='failed SDK negative';
