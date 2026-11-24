@@ -31,7 +31,7 @@
 .account-tool-card.arcana{background:linear-gradient(145deg,#f4ead7,#ece0c7);border-color:rgba(125,91,39,.24)}
 .account-tool-card.arcana span{color:#75531f}
 .account-settings-stack{display:grid;gap:1rem}
-.account-settings-stack[hidden],#connected-applications button[hidden]{display:none}
+.account-settings-stack[hidden],:is(#connected-applications,#performance-connection) button[hidden]{display:none}
 :is(#reserve-disconnection,#performance-disconnection){box-sizing:border-box;width:min(32rem,calc(100% - 2rem));margin:auto;padding:1.5rem;border:1px solid #665a4d;border-radius:.55rem;background:#fffdf8;color:#17201d}
 :is(#reserve-disconnection,#performance-disconnection)::backdrop{background:rgba(23,32,29,.60)}
 .account-settings-card{background:#fffdf8;border:1px solid rgba(23,32,29,.16);border-radius:.55rem;padding:1.35rem}
