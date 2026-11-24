@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
-import {api,site,worker,browserAPI,sql,ok,auth,post,admin,bearer,sdk,servers,uuid,toolchain,root} from './loopback.mjs';
+import {api,site,worker,browserAPI,sql,ok,auth,post,admin,bearer,sdk,servers,uuid,toolchain,root,providerOnly} from './loopback.mjs';
 const {chromium} = createRequire(path.join(toolchain,'package.json'))('playwright');
 const reserve = path.resolve(process.env.RESERVE_CHECKOUT);
 assert.equal(execFileSync('git',['-C',reserve,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),'756e25a8919eae41964ece4e836388fa0dbd3a8a');
@@ -13,7 +13,7 @@ const {authorizeClient} = await import(pathToFileURL(path.join(reserve,'local/on
 
 const users=[],registrations=[],orgs=[],contexts=[],clients={};
 const counter=(table,where='true')=>Number(sql('select count(*) from '+table+' where '+where));
-const pass=s=>console.log('PASS '+s);
+const pass=s=>console.log('PASS '+(providerOnly ? s.replaceAll('Worker','test client') : s));
 let stage='fixture identity',server,browser,lastPage;
 const trace=[];
 function labelPath(raw){
@@ -228,7 +228,7 @@ try{
     stage='entitled Worker and own organization';
     const current=await (await workspace(c)).json();assert.ok(current.user_id===u.id&&!current.organizations.length);
     const cookies=await c.ctx.cookies(worker);
-    assert.ok(cookies.some(v=>v.name==='__Host-vp_session'&&v.secure&&v.httpOnly&&v.sameSite==='Lax'));
+    assert.ok(cookies.some(v=>v.name===(providerOnly ? '__Host-review_session' : '__Host-vp_session')&&v.secure&&v.httpOnly&&v.sameSite==='Lax'));
     const created=await workerRequest(c,'/api/organizations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Disposable '+randomUUID(),kind:'Club'})});
     assert.equal(created.status(),201);const org=uuid(await created.json());orgs.push(org);participants.push({u,c,org});
     pass('fresh browser cancellation and independently approved reconsent, entitled workspace and owner creation ('+mode+' SDK)');

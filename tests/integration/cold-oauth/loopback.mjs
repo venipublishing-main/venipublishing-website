@@ -11,7 +11,8 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 export const root=path.dirname(fileURLToPath(import.meta.url)), site='https://venipublishing.co.za',
   api='http://127.0.0.1:57421', browserAPI='https://droslqfcazwkwvqlbtsq.supabase.co', worker='https://vf-performance-stg.veni-reserve.workers.dev';
 export const website = path.resolve(root, '../../..');
-export const perf = path.resolve(process.env.PERFORMANCE_CHECKOUT);
+export const providerOnly = process.argv.includes('--provider-contract');
+const perf = providerOnly ? null : path.resolve(process.env.PERFORMANCE_CHECKOUT);
 export const toolchain = path.resolve(process.env.BROWSER_TOOLS);
 const fixture = path.resolve(process.env.DISPOSABLE_STACK);
 const cli = process.env.SUPABASE_CLI || 'supabase';
@@ -20,9 +21,11 @@ const options={encoding:'utf8',stdio:['ignore','pipe','pipe']};
 export const gitBlob=(ref,f)=>execFileSync('git',['-C',website,'show',ref+':'+f],{stdio:['ignore','pipe','pipe']});
 export const base='4aec019a4bab092b6f8c8de833262827c865b0d3', compat='99e57ac677c8a3e3c1f92fd9421ddf5a74a224c8';
 const pinned='e4f42b6ab6dd94effa94125ccb4e560d846991ca';
+async function pinnedWorker() {
 assert.equal(execFileSync('git',['-C',perf,'rev-parse','HEAD'],options).trim(),pinned);
 execFileSync('git',['-C',perf,'diff','--exit-code',pinned,'--','server','src','package-lock.json'],options);
-const {handle} = await import(pathToFileURL(path.join(perf,'server/worker.ts')).href);
+return (await import(pathToFileURL(path.join(perf,'server/worker.ts')).href)).handle;
+}
 export const config=JSON.parse(execFileSync(cli,['status','--workdir',fixture,'-o','json'],options));
 assert.equal(config.API_URL,api);
 export const sql=q=>execFileSync('docker',['exec','-i','supabase_db_veni_cold_auth_1124','psql','-XqAt','-U','postgres','-v','ON_ERROR_STOP=1'],{input:q,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
@@ -45,17 +48,25 @@ assert.equal(process.versions.node,'24.17.0');
 export const sdk=readFileSync(path.join(sdkDir,'dist/umd/supabase.js'));
 assert.equal(createHash('sha256').update(sdk).digest('hex'),'a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce');
 export async function servers(clients){
-  const env={PERFORMANCE_ORIGIN:worker,SUPABASE_URL:browserAPI,SUPABASE_PUBLISHABLE_KEY:config.PUBLISHABLE_KEY,
-    PERFORMANCE_COOKIE_KEY:randomBytes(32).toString('base64url'),PERFORMANCE_OAUTH_CLIENT_ID:clients.performance.client_id,
-    PERFORMANCE_OAUTH_CLIENT_SECRET:clients.performance.client_secret,ASSETS:{fetch:async()=>new Response(readFileSync(path.join(perf,'dist/index.html')),{headers:{'Content-Type':'text/html'}})}};
-  // Use the actual SPA shell. Keep the browser's static asset requests in the same local build.
-  env.ASSETS.fetch=async request=>{
-    const name=new URL(request.url).pathname;
-    const asset=name.startsWith('/assets/')?name.slice(1):'index.html';
-    const file=path.resolve(perf,'dist',asset);
-    if(!file.startsWith(path.resolve(perf,'dist')+path.sep)||!existsSync(file)) return new Response('',{status:404});
-    return new Response(readFileSync(file),{headers:{'Content-Type':mime(file)}});
-  };
+  let handle;
+  let env;
+  if (providerOnly) {
+    const {providerClient} = await import('./provider-client.mjs');
+    handle = providerClient({client:clients.performance, origin:worker, auth, post});
+  } else {
+    handle = await pinnedWorker();
+    env={PERFORMANCE_ORIGIN:worker,SUPABASE_URL:browserAPI,SUPABASE_PUBLISHABLE_KEY:config.PUBLISHABLE_KEY,
+      PERFORMANCE_COOKIE_KEY:randomBytes(32).toString('base64url'),PERFORMANCE_OAUTH_CLIENT_ID:clients.performance.client_id,
+      PERFORMANCE_OAUTH_CLIENT_SECRET:clients.performance.client_secret,ASSETS:{fetch:async()=>new Response(readFileSync(path.join(perf,'dist/index.html')),{headers:{'Content-Type':'text/html'}})}};
+    // Use the actual SPA shell. Keep the browser's static asset requests in the same local build.
+    env.ASSETS.fetch=async request=>{
+      const name=new URL(request.url).pathname;
+      const asset=name.startsWith('/assets/')?name.slice(1):'index.html';
+      const file=path.resolve(perf,'dist',asset);
+      if(!file.startsWith(path.resolve(perf,'dist')+path.sep)||!existsSync(file)) return new Response('',{status:404});
+      return new Response(readFileSync(file),{headers:{'Content-Type':mime(file)}});
+    };
+  }
   const stats={ queryFields:false, cancellations:0, invalidCallback:false,callbackStatus:0};
   const marker=randomBytes(24).toString('hex');
   const wc=http.createServer(async(req,res)=>{
