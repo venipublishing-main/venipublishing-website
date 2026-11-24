@@ -1,0 +1,30 @@
+{
+  "signin": {
+    "account/sign-in/index.html": {
+      "base": "3f80daac575dc11ae017861ac35659e617c7d81af4052e69d8eae5cdb19eeb2e",
+      "target": "c3cea0a91c617980e99dde731cf4966d767c3e50cf3c6b3d7f728efaa84cfd91"
+    },
+    "assets/js/veni-account.js": {
+      "base": "6ec61c58d7eccc732a03d5548dbf23afe326129ed69bf73aa40dc19578b6f414",
+      "target": "4671e0b19715ac05a02516a0cc2ef5eba1bd44d3d6551397b7df7e0422301387"
+    }
+  },
+  "compatibility": {
+    "account/settings/index.html": {
+      "base": "bfd25b87f2c30c1718ede26aa99b61c6125e2c69c5b3c53fe06834cbb475f52f",
+      "target": "9c1979b1deed8ed871cd4a85c1c25fd24262a76709c22a5edd1a47aa42819c09"
+    },
+    "assets/css/account-v2.css": {
+      "base": "c92ad48ed38560bb9851b5eb0f9f0f89b2c1f3f6b86ded124589b409f531d288",
+      "target": "19dfe1520c4ac3c080405f370729084d1c6884ce061bd13a78857c2261208c6b"
+    },
+    "assets/js/connected-applications.mjs": {
+      "base": "5ba17397919c463f7e986fb1880df902362634d2430bb321555c31d8c6cf9b0c",
+      "target": "5808a258b7cc1b717e5236c30ce961a88237002ce0a0c17226e35239a9754bff"
+    },
+    "assets/js/veni-oauth-clients.js": {
+      "base": "46e562497013a058573a8f0dad4bbd0d2469e1dadfd5860e50b5a1cb73d9704a",
+      "target": "9719622e8f51e94d22ef7f1df2859fb64557ca2606ac73fa8cafcacdbb347f49"
+    }
+  }
+}
