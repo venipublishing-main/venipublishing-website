@@ -1,0 +1,82 @@
+name: Website cold-browser OAuth with disposable provider
+on:
+  pull_request:
+    paths:
+      - account/**
+      - assets/js/**
+      - assets/css/account-v2.css
+      - tests/integration/cold-oauth/**
+      - .github/workflows/website-oauth-provider.yml
+permissions:
+  contents: read
+jobs:
+  provider-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: website
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 065a31be962533576a52016dc9ac8bee6535e375
+          path: ledger
+          sparse-checkout: supabase/migrations
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: venipublishing-main/venipublishing-website-preview
+          ref: ae1c4929ce8d8aaa954eacfe9b4494bfb2924301
+          path: arcana
+          sparse-checkout: supabase/migrations
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: venipublishing-main/veni-reserve
+          ref: 756e25a8919eae41964ece4e836388fa0dbd3a8a
+          path: reserve
+          sparse-checkout: local
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.122.0
+      - name: Verify all fixture SQL and start loopback GoTrue
+        shell: bash
+        run: |
+          set -euo pipefail
+          suite="$GITHUB_WORKSPACE/website/tests/integration/cold-oauth"
+          stack="$RUNNER_TEMP/cold-oauth"
+          migrations="$stack/supabase/migrations"
+          mkdir -p "$migrations" "$stack/supabase/.temp"
+          cp "$suite/config.toml" "$stack/supabase/config.toml"
+          echo v2.198.0 > "$stack/supabase/.temp/gotrue-version"
+          cp ledger/supabase/migrations/*.sql "$migrations/"
+          mv "$migrations/20260903_001_veni_account_foundation.sql" "$migrations/20260903070000_fixture_account_foundation.sql"
+          cp arcana/supabase/migrations/20260903072229_arcana_stage3_pilot_foundation.sql "$migrations/"
+          (cd "$migrations"; test "$(find . -name '*.sql' | wc -l)" = 17; sha256sum -c "$suite/fixture-migrations.sha256")
+          git -C website fetch --depth=1 origin 4aec019a4bab092b6f8c8de833262827c865b0d3
+          supabase start --workdir "$stack" -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector > /dev/null
+      - name: Install pinned browser tooling
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright@1.61.1 @supabase/supabase-js@2.119.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test Website consent, isolation, refresh and revocation
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DISPOSABLE_STACK="$RUNNER_TEMP/cold-oauth"
+          export BROWSER_TOOLS="$RUNNER_TEMP/browser"
+          export RESERVE_CHECKOUT="$GITHUB_WORKSPACE/reserve"
+          echo 'Testing actual Website, GoTrue and database with a disposable OAuth relying party.'
+          node website/tests/integration/cold-oauth/matrix.mjs --provider-contract
+      - name: Close disposable project
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/cold-oauth" --no-backup
