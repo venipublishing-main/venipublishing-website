@@ -58,7 +58,7 @@ jobs:
           mv "$migrations/20260903_001_veni_account_foundation.sql" "$migrations/20260903070000_fixture_account_foundation.sql"
           cp arcana/supabase/migrations/20260903072229_arcana_stage3_pilot_foundation.sql "$migrations/"
           (cd "$migrations"; test "$(find . -name '*.sql' | wc -l)" = 17; sha256sum -c "$suite/fixture-migrations.sha256")
-          git -C website fetch --depth=1 origin 4aec019a4bab092b6f8c8de833262827c865b0d3
+          git -C website fetch --depth=1 origin d48db87d43635b76f18154aef7becdfc1a75dfdf
           supabase start --workdir "$stack" -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector > /dev/null
       - name: Install pinned browser tooling
         timeout-minutes: 7

@@ -116,7 +116,11 @@ export async function servers(clients){
         ['account/sign-in/index.html','assets/js/veni-account.js'].includes(f)?gitBlob('HEAD',f):readFileSync(file);
       if(f==='assets/js/supabase-config.js')bytes='window.VENI_SUPABASE='+JSON.stringify({url:browserAPI,publishableKey:config.PUBLISHABLE_KEY});
       if(f==='assets/js/veni-oauth-clients.js'){
-        const template=bytes.toString();
+        const binding=JSON.parse(readFileSync(path.join(root,'release-binding.json'),'utf8'));
+        assert.equal(createHash('sha256').update(bytes).digest('hex'),binding.boundSHA256);
+        assert.equal(bytes.toString().split(binding.uuid).length,2);
+        const template=bytes.toString().replace(binding.uuid,'__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__');
+        assert.equal(createHash('sha256').update(template).digest('hex'),binding.templateSHA256);
         assert.equal(template.split('__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__').length,2);
         const bound=template.replace('__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__',clients.performance.client_id);
         // Only the disposable Reserve registration differs from the proposed live bytes.

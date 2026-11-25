@@ -27,11 +27,17 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in files:
         p = directory/f
         p.parent.mkdir(parents=True,exist_ok=True)
-        p.write_bytes(subprocess.check_output(["git","-C",str(root.parents[2]),"show","4aec019:"+f]))
+        p.write_bytes(subprocess.check_output(["git","-C",str(root.parents[2]),"show","d48db87:"+f]))
     git("add","--",*files)
     for f in files:
         # Use canonical Git bytes where the workstation checkout uses CRLF.
         content = subprocess.check_output(["git","-C",str(root.parents[2]),"show","HEAD:"+f])
+        if f == registry:
+            binding = json.loads((root/"release-binding.json").read_bytes())
+            fresh = str(UUID(binding["uuid"])).encode("ascii")
+            assert fresh != client.encode("ascii") and content.count(fresh) == 1
+            assert hashlib.sha256(content).hexdigest() == binding["boundSHA256"]
+            content = content.replace(fresh,marker)
         assert hashlib.sha256(content).hexdigest() == manifest[f]["target"]
         if f == registry:
             assert content.count(marker)==1
