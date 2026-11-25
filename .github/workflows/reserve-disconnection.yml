@@ -8,6 +8,7 @@ on:
       - 'assets/js/connected-applications.mjs'
       - 'assets/js/veni-account.js'
       - 'assets/js/veni-oauth-clients.js'
+      - 'supabase/migrations/*_reserve_canonical_product_admission.sql'
       - 'tests/integration/reserve-disconnection.mjs'
       - 'tests/integration/real-auth-stack/supabase/config.toml'
 
@@ -61,5 +62,10 @@ jobs:
         working-directory: website
         run: |
           node tests/integration/reserve-disconnection.mjs "$RUNNER_TEMP/disconnect" ../reserve "$RUNNER_TEMP/browser"
+          versions="$RUNNER_TEMP/disconnect/supabase/migrations"
+          for file in "$versions"/*.sql; do basename "$file" | cut -d_ -f1; done | sort > "$RUNNER_TEMP/disconnect-expected"
+          test "$(wc -l < "$RUNNER_TEMP/disconnect-expected")" -eq 18
+          docker exec supabase_db_veni_disconnect_1118 psql -XAtq -U postgres -c 'select version from supabase_migrations.schema_migrations order by version' > "$RUNNER_TEMP/disconnect-installed"
+          diff -u "$RUNNER_TEMP/disconnect-expected" "$RUNNER_TEMP/disconnect-installed"
           counts=$(docker exec supabase_db_veni_disconnect_1118 psql -U postgres -Atc 'select (select count(*) from reserve.tenants), (select count(*) from reserve.users), (select count(*) from auth.users)')
           test "$counts" = '0|0|0'
