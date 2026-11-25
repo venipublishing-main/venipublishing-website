@@ -7,7 +7,7 @@ window.VENI_OAUTH_ALLOWED_CLIENTS = Object.freeze([{
   allowedScopes: ["email"]
 }, {
   "app": "performance-staging",
-  "clientId": "__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__",
+  "clientId": "99fd4b68-0f9a-4650-bdb1-d180d9990716",
   "label": "Veni Performance staging",
   "redirectUris": [
     "https://vf-performance-stg.veni-reserve.workers.dev/auth/veni/callback"

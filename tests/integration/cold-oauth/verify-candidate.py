@@ -15,22 +15,32 @@ def git(*args, env=None, data=None):
     return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE, env=env, input=data).stdout
 
 assert git("rev-parse", base + "^{tree}").decode().strip() == safety_tree
+binding = json.loads(Path(__file__).with_name("release-binding.json").read_bytes())
+registry = "assets/js/veni-oauth-clients.js"
 files = manifest["compatibility"]
 assert git("diff", "--name-only", base, candidate).decode().splitlines() == sorted(files)
 for name, hashes in files.items():
     wanted = git("show", candidate + ":" + name)
     assert hashlib.sha256(wanted).hexdigest() == hashes["target"]
     assert hashlib.sha256(git("show", base + ":" + name)).hexdigest() == hashes["base"]
+    if name == registry:
+        marker = b"__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__"
+        assert wanted.count(marker) == 1
+        wanted = wanted.replace(marker, binding["uuid"].encode("ascii"))
+        assert hashlib.sha256(wanted).hexdigest() == binding["boundSHA256"]
     assert git("show", "HEAD:" + name) == wanted
-assert git("show", "HEAD:assets/js/veni-oauth-clients.js").count(b"__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__") == 1
+assert git("show", "HEAD:assets/js/veni-oauth-clients.js").count(b"__FRESH_PERFORMANCE_STAGING_CLIENT_UUID__") == 0
 for name, hashes in manifest["signin"].items():
     assert hashlib.sha256(git("show", "HEAD:" + name)).hexdigest() == hashes["target"]
 
 with tempfile.TemporaryDirectory() as tmp:
     env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
     git("read-tree", candidate, env=env)
-    inverse = git("diff", "--binary", "--full-index", candidate, base, "--", *files)
+    blob = git("rev-parse", "HEAD:" + registry).decode().strip()
+    git("update-index", "--cacheinfo", "100644," + blob + "," + registry, env=env)
+    assert git("write-tree", env=env).decode().strip() == binding["boundTree"]
+    inverse = git("diff", "--cached", "-R", "--binary", "--full-index", base, "--", *files, env=env)
     git("apply", "--cached", "--check", "-", env=env, data=inverse)
     git("apply", "--cached", "-", env=env, data=inverse)
     assert git("write-tree", env=env).decode().strip() == safety_tree
-print("PASS four exact unbound candidate hashes, sign-in safety files and full inverse tree")
+print("PASS four exact client-bound candidate hashes, sign-in safety files and full inverse tree")
