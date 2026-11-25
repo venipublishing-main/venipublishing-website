@@ -1,0 +1,42 @@
+name: Website sign-in safety
+on:
+  pull_request:
+    paths:
+      - account/sign-in/index.html
+      - assets/js/veni-account.js
+      - tests/integration/signin-readiness.mjs
+      - .github/workflows/website-signin-safety.yml
+permissions:
+  contents: read
+jobs:
+  fresh-sign-in:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.122.0
+      - name: Start disposable Auth and run clean-browser checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack="$RUNNER_TEMP/signin"
+          tools="$RUNNER_TEMP/browser"
+          mkdir -p "$stack/supabase/.temp"
+          sed -e 's/veni_consolidation_1117/veni_signin_review/' -e 's/56321/57421/g' -e 's/56322/57422/g' tests/integration/real-auth-stack/supabase/config.toml > "$stack/supabase/config.toml"
+          echo v2.198.0 > "$stack/supabase/.temp/gotrue-version"
+          cp -r supabase/migrations "$stack/supabase/"
+          supabase start --workdir "$stack" -x studio,realtime,storage-api,imgproxy,edge-runtime,postgres-meta,mailpit > /dev/null
+          npm install --prefix "$tools" playwright@1.61.1 @supabase/supabase-js@2.119.0
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium
+          node tests/integration/signin-readiness.mjs "$stack" "$tools"
+          test "$(docker exec supabase_db_veni_signin_review psql -U postgres -Atc 'select (select count(*) from auth.sessions) + (select count(*) from auth.users)')" = 0
+      - name: Close disposable project
+        if: always()
+        run: supabase stop --workdir "$RUNNER_TEMP/signin" --no-backup
