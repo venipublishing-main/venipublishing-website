@@ -6,11 +6,15 @@ import { copyFileSync, existsSync, readFileSync, constants } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const [fixturePath, reservePath, lane] = process.argv.slice(2);
+const [fixturePath, reservePath, lane, milestone = 'c21'] = process.argv.slice(2);
 assert.ok(['upgrade', 'clean'].includes(lane));
 const fixture = resolve(fixturePath);
-const project = 'veni_c21r_' + lane;
-const origin = 'http://127.0.0.1:' + (lane === 'upgrade' ? '58321' : '58421');
+assert.ok(['c21', 'c22'].includes(milestone));
+const orders = milestone === 'c22';
+const finalEntries = orders ? 20 : 19;
+const project = (orders ? 'veni_c22_' : 'veni_c21r_') + lane;
+const ports = orders ? { upgrade: 58521, clean: 58621 } : { upgrade: 58321, clean: 58421 };
+const origin = 'http://127.0.0.1:' + ports[lane];
 const config = readFileSync(join(fixture, 'supabase/config.toml'), 'utf8');
 assert.ok(config.split(/\r?\n/).includes('project_id = "' + project + '"'));
 assert.ok(!existsSync(join(fixture, 'supabase/.temp/project-ref')));
@@ -132,11 +136,12 @@ async function delegated(product, person) {
   assert.equal(ticket.claims.sub, person.id);
   return ticket.access;
 }
-const version = '20261128073142';
-const filename = version + '_commercial_verified_transfer.sql';
+const filename = orders
+  ? '20261128094610_commercial_catalogue_orders.sql'
+  : '20261128073142_commercial_verified_transfer.sql';
 assert.equal(
   db('select count(*) from supabase_migrations.schema_migrations'),
-  lane === 'upgrade' ? '18' : '19',
+  String(lane === 'upgrade' ? finalEntries - 1 : finalEntries),
 );
 assert.equal(db('select count(*) from auth.users'), '0');
 const owner = await identity(),
@@ -295,7 +300,7 @@ if (lane === 'upgrade') {
   );
   cli('migration', 'up', '--local');
 }
-assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), '19');
+assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), String(finalEntries));
 assert.ok(
   held.split(/\s+/).every((id) => db('select count(*) from auth.sessions where id=' + literal(id)) === '1'),
 );
@@ -488,6 +493,32 @@ db(
 assert.equal((await list(viewer, A.account)).length, 0);
 pass('07 revoked viewer denied using the same live token; unrevoked viewer was read-only');
 owner.party = uuid(db('select owner_id from veni_billing.account where id=' + literal(A.account)));
+let orderChecks;
+if (orders) {
+  const { checkOrders } = await import('./commercial-orders.mjs');
+  orderChecks = await checkOrders({
+    db,
+    rpc,
+    ok,
+    denied,
+    pass,
+    owner,
+    bursar,
+    other,
+    coach,
+    viewer,
+    A,
+    B,
+    personal,
+    supplier,
+    envRow,
+    secondBinding,
+    practiceBinding,
+    reserveToken,
+    performanceToken,
+    literal,
+  });
+}
 function attest(
   target,
   {
@@ -806,5 +837,6 @@ assert.equal(
   204,
 );
 await denied(await rpc('commercial_accounts', { p_account: A.account }, other.token));
+if (orders) await orderChecks.afterDeletionAndLogout();
 pass('revoked direct session refused with its original, unexpired access token');
 pass('private tables under RLS and no client schema access, table ACLs or recovery execution');
