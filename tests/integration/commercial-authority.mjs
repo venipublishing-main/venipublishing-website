@@ -9,8 +9,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const [fixturePath, reservePath, lane] = process.argv.slice(2);
 assert.ok(['upgrade', 'clean'].includes(lane));
 const fixture = resolve(fixturePath);
-const project = 'veni_c21_' + lane;
-const origin = 'http://127.0.0.1:' + (lane === 'upgrade' ? '58121' : '58221');
+const project = 'veni_c21r_' + lane;
+const origin = 'http://127.0.0.1:' + (lane === 'upgrade' ? '58321' : '58421');
 const config = readFileSync(join(fixture, 'supabase/config.toml'), 'utf8');
 assert.ok(config.split(/\r?\n/).includes('project_id = "' + project + '"'));
 assert.ok(!existsSync(join(fixture, 'supabase/.temp/project-ref')));
@@ -85,7 +85,19 @@ async function identity() {
     await post('/auth/v1/token?grant_type=password', { email, password }),
     'password sign-in',
   );
-  return { id: uuid(u.id), token: sign.access_token, refresh: sign.refresh_token };
+  return {
+    id: uuid(u.id),
+    token: sign.access_token,
+    refresh: sign.refresh_token,
+    async signInAgain() {
+      const next = await ok(
+        await post('/auth/v1/token?grant_type=password', { email, password }),
+        'fresh password sign-in',
+      );
+      this.token = next.access_token;
+      this.refresh = next.refresh_token;
+    },
+  };
 }
 async function delegated(product, person) {
   const callback = origin + '/synthetic/' + product;
@@ -120,11 +132,11 @@ async function delegated(product, person) {
   assert.equal(ticket.claims.sub, person.id);
   return ticket.access;
 }
-const version = '20261128035823';
-const filename = version + '_commercial_billing_authority.sql';
+const version = '20261128073142';
+const filename = version + '_commercial_verified_transfer.sql';
 assert.equal(
   db('select count(*) from supabase_migrations.schema_migrations'),
-  lane === 'upgrade' ? '17' : '18',
+  lane === 'upgrade' ? '18' : '19',
 );
 assert.equal(db('select count(*) from auth.users'), '0');
 const owner = await identity(),
@@ -138,26 +150,6 @@ const performanceToken = await delegated('performance', owner);
 const held = db('select id from auth.sessions order by id');
 assert.equal(held.split(/\s+/).length, 8);
 const hook = db("select pg_get_functiondef('veni_account_routing.access_token(jsonb)'::regprocedure)");
-if (lane === 'upgrade') {
-  copyFileSync(
-    fileURLToPath(new URL('../../supabase/migrations/' + filename, import.meta.url)),
-    join(fixture, 'supabase/migrations', filename),
-    constants.COPYFILE_EXCL,
-  );
-  cli('migration', 'up', '--local');
-}
-assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), '18');
-assert.equal(db('select id from auth.sessions order by id'), held);
-assert.equal(db("select pg_get_functiondef('veni_account_routing.access_token(jsonb)'::regprocedure)"), hook);
-assert.equal(
-  (await ok(await auth('/auth/v1/user', { headers: bearer(owner.token) }), 'held session')).id,
-  owner.id,
-);
-assert.equal(await ok(await rpc('reserve_current_reserve_user', {}, reserveToken), 'held Reserve'), owner.id);
-pass(
-  lane + ' installation; six direct and two delegated sessions retained; existing hook definition identical',
-);
-
 const cards = await ok(
   await auth('/rest/v1/arcana_cards?select=id', { headers: bearer(owner.token) }),
   'catalogue',
@@ -289,6 +281,37 @@ const reference = (u, rev, value) =>
   rpc('commercial_update_reference', { p_account: A.account, p_revision: rev, p_reference: value }, u.token);
 let revision = await ok(await change(owner, 1, 'manager', bursar.party), 'appoint manager');
 revision = await ok(await reference(bursar, revision, 'Synthetic accounts office'), 'manager reference');
+const billingState = () =>
+  db(
+    'select jsonb_agg(jsonb_build_array(id,owner_id,customer_id,revision,billing_reference) order by id) from veni_billing.account',
+  );
+const originalState = billingState();
+const originalEvents = db('select count(*) from veni_billing.authority_event');
+if (lane === 'upgrade') {
+  copyFileSync(
+    fileURLToPath(new URL('../../supabase/migrations/' + filename, import.meta.url)),
+    join(fixture, 'supabase/migrations', filename),
+    constants.COPYFILE_EXCL,
+  );
+  cli('migration', 'up', '--local');
+}
+assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), '19');
+assert.ok(
+  held.split(/\s+/).every((id) => db('select count(*) from auth.sessions where id=' + literal(id)) === '1'),
+);
+assert.equal(db("select pg_get_functiondef('veni_account_routing.access_token(jsonb)'::regprocedure)"), hook);
+assert.equal(
+  (await ok(await auth('/auth/v1/user', { headers: bearer(owner.token) }), 'held session')).id,
+  owner.id,
+);
+assert.equal(await ok(await rpc('reserve_current_reserve_user', {}, reserveToken), 'held Reserve'), owner.id);
+pass(
+  lane + ' installation; six direct and two delegated sessions retained; existing hook definition identical',
+);
+
+assert.equal(billingState(), originalState);
+assert.equal(db('select count(*) from veni_billing.authority_event'), originalEvents);
+pass('pre-existing accounts, owners, manager, references, revisions and audit count preserved');
 await denied(await change(bursar, revision, 'manager', coach.party));
 await denied(await rpc('performance_workspace', {}, bursar.token));
 db(
@@ -387,8 +410,63 @@ assert.throws(() =>
       ')',
   ),
 );
+const secondBinding = uuid(
+  db(
+    'insert into veni_billing.environment(account_id,customer_id,organisation_id,performance_org,verification) values(' +
+      [B.account, bCustomer, B.org, B.env, randomUUID()].map(literal).join(',') +
+      ') returning id',
+  ),
+);
+for (const [id, expected] of [
+  [envRow, A.account],
+  [secondBinding, B.account],
+]) {
+  assert.equal(
+    db(
+      'select account_id from veni_billing.sponsored_user where environment_id=' +
+        literal(id) +
+        ' and user_id=' +
+        literal(coach.id),
+    ),
+    expected,
+  );
+}
+assert.equal(sponsored(secondBinding), '1');
+db(
+  "update performance.organization_users set status='suspended' where organization_id=" +
+    literal(A.env) +
+    ' and user_id=' +
+    literal(coach.id),
+);
+assert.equal(sponsored(), '0');
+assert.equal(sponsored(secondBinding), '1');
+db(
+  "update performance.organization_users set status='active' where organization_id=" +
+    literal(A.env) +
+    ' and user_id=' +
+    literal(coach.id),
+);
+const coachRole = db(
+  'select id from performance.role_assignments where organization_id=' +
+    literal(B.env) +
+    ' and user_id=' +
+    literal(coach.id),
+);
+const removed = db(
+  'delete from performance.role_assignments where id=' +
+    literal(coachRole) +
+    ' returning row_to_json(role_assignments)',
+);
+assert.equal(sponsored(), '1');
+assert.equal(sponsored(secondBinding), '0');
+db(
+  "insert into performance.role_assignments select * from json_populate_record(null::performance.role_assignments,'" +
+    removed +
+    "')",
+);
+assert.equal(sponsored(secondBinding), '1');
 pass(
-  '05 one verified Performance environment and one Reserve business; shared member does not extend sponsorship to school B',
+  'R03 two separately bound schools: membership suspension in A and role removal in B affected only the corresponding environment',
 );
 
 revision = await ok(await change(owner, revision, 'viewer', viewer.party), 'viewer appointment');
@@ -409,23 +487,229 @@ db(
 );
 assert.equal((await list(viewer, A.account)).length, 0);
 pass('07 revoked viewer denied using the same live token; unrevoked viewer was read-only');
-const race = await Promise.all([
-  change(owner, revision, 'transfer', bursar.party),
-  change(owner, revision, 'transfer', replacement.party),
-]);
-assert.equal(race.filter((r) => r.ok).length, 1);
-const winner = race[0].ok ? bursar : replacement;
-revision = await ok(
-  race.find((r) => r.ok),
-  'winning transfer',
+owner.party = uuid(db('select owner_id from veni_billing.account where id=' + literal(A.account)));
+function attest(
+  target,
+  {
+    from = owner.party,
+    purpose = 'transfer',
+    ttl = 3600,
+    rev = revision,
+    account = A.account,
+    org = A.org,
+    party = customer,
+  } = {},
+) {
+  const id = randomUUID();
+  const values =
+    [id, account, party, org].map(literal).join(',') +
+    ',' +
+    Number(rev) +
+    ",'" +
+    purpose +
+    "'," +
+    [from, target.party, target.id, viewer.party].map(literal).join(',') +
+    ',sha256(convert_to(' +
+    literal(id) +
+    "::text,'UTF8')),clock_timestamp()+make_interval(secs=>" +
+    Number(ttl) +
+    ')';
+  // A separate offline SQL principal attests the synthetic mandate. No verifier credential is given to a client.
+  run(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'supabase_db_' + project,
+      'psql',
+      '-XqAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-U',
+      'supabase_admin',
+      '-d',
+      'postgres',
+    ],
+    'begin; set local role veni_mandate_verifier; insert into veni_billing.transfer_mandate(id,account_id,customer_id,organisation_id,revision,purpose,outgoing,recipient,recipient_login,reviewer,evidence_sha256,expires_at) values(' +
+      values +
+      '); commit;',
+  );
+  return id;
+}
+const propose = (u, mandate, account = A.account, rev = revision) =>
+  rpc('commercial_propose_transfer', { p_account: account, p_revision: rev, p_mandate: mandate }, u.token);
+const decide = (u, id, action, account = A.account) =>
+  rpc('commercial_resolve_transfer', { p_account: account, p_proposal: id, p_decision: action }, u.token);
+const settle = async (u, id, action) => ok(await decide(u, id, action), 'resolve ' + action);
+const validProposal = async (id) => assert.equal(await ok(await propose(owner, id), 'owner proposal'), id);
+const recover = (u, proof) =>
+  db(
+    'select veni_billing.recover_owner(' +
+      literal(A.account) +
+      ',' +
+      revision +
+      ',' +
+      literal(u.id) +
+      ',' +
+      literal(proof) +
+      ')',
+  );
+const stateOfRoles = () =>
+  db(
+    "select md5(coalesce((select string_agg(to_jsonb(r)::text,'' order by id) from performance.role_assignments r),'')||coalesce((select string_agg(to_jsonb(m)::text,'' order by organization_id,user_id) from performance.organization_users m),''))",
+  );
+const initialRoles = stateOfRoles();
+assert.equal((await change(owner, revision, 'transfer', replacement.party)).ok, false);
+assert.equal((await propose(owner, randomUUID())).ok, false);
+const recoveryWhileLinked = attest(other, { purpose: 'detached_recovery' });
+assert.throws(() => recover(other, recoveryWhileLinked));
+const mandate = attest(replacement);
+await denied(await propose(other, mandate));
+assert.equal((await propose(owner, mandate, personal, 1)).ok, false);
+await denied(await propose(owner, mandate, B.account));
+for (const token of [reserveToken, performanceToken]) {
+  await denied(await propose({ token }, mandate));
+}
+await validProposal(mandate);
+await validProposal(mandate); // same pending proposal, same receipt
+assert.equal((await list(replacement, A.account)).length, 0);
+assert.equal((await list(owner, A.account))[0].revision, revision);
+await denied(await decide(owner, mandate, 'accept'));
+await denied(await decide(other, mandate, 'accept'));
+await denied(await decide(replacement, mandate, 'accept', B.account));
+await denied(await decide(replacement, mandate, 'cancel'));
+for (const token of [await delegated('reserve', replacement), await delegated('performance', replacement)]) {
+  await denied(await decide({ token }, mandate, 'accept'));
+}
+assert.equal((await settle(owner, mandate, 'cancel')).outcome, 'cancelled');
+assert.equal((await decide(replacement, mandate, 'accept')).ok, false);
+const rejected = attest(replacement);
+await validProposal(rejected);
+assert.equal((await settle(replacement, rejected, 'reject')).outcome, 'rejected');
+assert.equal((await propose(owner, rejected)).ok, false);
+const expiring = attest(replacement, { ttl: 3 });
+await validProposal(expiring);
+db(
+  'select pg_sleep(greatest(0,extract(epoch from expires_at-clock_timestamp()))) from veni_billing.transfer_mandate where id=' +
+    literal(expiring),
 );
-assert.equal((await list(winner, A.account))[0].billing_role, 'owner');
+assert.equal((await settle(replacement, expiring, 'accept')).outcome, 'expired');
+const stale = attest(replacement);
+await validProposal(stale);
+revision = await ok(
+  await reference(bursar, revision, 'Synthetic updated mandate context'),
+  'advance revision',
+);
+assert.equal((await settle(replacement, stale, 'accept')).outcome, 'stale');
+assert.equal((await list(replacement, A.account)).length, 0);
+const gone = await identity();
+gone.party = uuid(db('select veni_billing.ensure_person(' + literal(gone.id) + ')'));
+const unavailable = attest(gone);
+await validProposal(unavailable);
+assert.ok((await auth('/auth/v1/admin/users/' + gone.id, { method: 'DELETE', headers: admin })).ok);
+await denied(await decide(gone, unavailable, 'accept'));
+assert.equal((await settle(owner, unavailable, 'expire')).outcome, 'unavailable');
+const ban = (u, duration) =>
+  auth('/auth/v1/admin/users/' + u.id, {
+    method: 'PUT',
+    headers: { ...admin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ban_duration: duration }),
+  });
+const blocked = attest(replacement);
+await validProposal(blocked);
+assert.ok((await ban(replacement, '1h')).ok);
+await denied(await decide(replacement, blocked, 'accept'));
+assert.equal((await settle(owner, blocked, 'expire')).outcome, 'unavailable');
+assert.ok((await ban(replacement, 'none')).ok);
+await replacement.signInAgain();
+const blockedOwner = attest(replacement);
+await validProposal(blockedOwner);
+assert.ok((await ban(owner, '1h')).ok);
+assert.throws(() => recover(other, attest(other, { purpose: 'detached_recovery' })));
+assert.equal((await settle(replacement, blockedOwner, 'accept')).outcome, 'unavailable');
+assert.ok((await ban(owner, 'none')).ok);
+await owner.signInAgain();
+pass(
+  'R01/R02 old direct-transfer path denied; missing and wrong mandate, parties, account and delegated sessions denied; cancel, reject, expiry, stale revision and unavailable parties closed without changing ownership; linked/banned recovery denied',
+);
+
+const contenders = [attest(replacement), attest(replacement)];
+const proposals = await Promise.all(contenders.map((id) => propose(owner, id)));
+assert.equal(proposals.filter((r) => r.ok).length, 1);
+const winningProposal = contenders[proposals.findIndex((r) => r.ok)];
+assert.equal((await list(replacement, A.account)).length, 0);
+assert.equal(stateOfRoles(), initialRoles);
+const originalAuthTime = JSON.parse(Buffer.from(replacement.token.split('.')[1], 'base64url')).amr.find(
+  (m) => m.method === 'password',
+).timestamp;
+const waitMs = Math.max(0, (originalAuthTime + 302) * 1000 - Date.now());
+pass(
+  'R01 exactly one competing proposal pending; original owner and product roles preserved; waiting for genuine authentication to age',
+);
+await new Promise((resolve) => setTimeout(resolve, waitMs));
+await denied(await decide(replacement, winningProposal, 'accept'));
+await replacement.signInAgain();
+const winner = replacement;
+const eventsBefore = Number(
+  db(
+    'select count(*) from veni_billing.authority_event where account_id=' +
+      literal(A.account) +
+      " and action='transfer'",
+  ),
+);
+// A failure after owner mutation rolls back the entire acceptance, including the pending slot.
+db(
+  "create function veni_billing.fixture_fail_outcome() returns trigger language plpgsql as $$begin raise exception 'synthetic late failure'; end$$; create trigger fixture_fail before insert on veni_billing.transfer_outcome for each row execute function veni_billing.fixture_fail_outcome()",
+);
+try {
+  assert.equal((await decide(winner, winningProposal, 'accept')).ok, false);
+} finally {
+  db(
+    'drop trigger fixture_fail on veni_billing.transfer_outcome; drop function veni_billing.fixture_fail_outcome()',
+  );
+}
+assert.equal((await list(owner, A.account))[0].revision, revision);
+assert.equal((await list(winner, A.account)).length, 0);
+const results = await Promise.all([
+  settle(winner, winningProposal, 'accept'),
+  settle(winner, winningProposal, 'accept'),
+]);
+assert.equal(results[0].outcome, 'accepted');
+assert.deepEqual(results[0], results[1]);
+assert.deepEqual(await settle(winner, winningProposal, 'accept'), results[0]); // lost-response retry
+assert.equal(results[0].revision, revision + 1);
+revision = results[0].revision;
+assert.equal(
+  Number(
+    db(
+      'select count(*) from veni_billing.authority_event where account_id=' +
+        literal(A.account) +
+        " and action='transfer'",
+    ),
+  ),
+  eventsBefore + 1,
+);
+assert.equal(
+  db('select count(*) from veni_billing.transfer_outcome where mandate_id=' + literal(winningProposal)),
+  '1',
+);
 assert.equal((await list(owner, A.account)).length, 0);
 assert.equal((await list(winner, A.account))[0].customer_id, customer);
-assert.equal(sponsored(), '1');
-pass(
-  '06/08 two competing transfers, one commit, one rejection; original owner denied and contract and sponsorship preserved',
+assert.equal(stateOfRoles(), initialRoles);
+assert.equal(
+  db('select count(*) from performance.organization_users where user_id=' + literal(winner.id)),
+  '0',
 );
+assert.equal(sponsored(), '1');
+assert.equal(sponsored(secondBinding), '1');
+for (const t of ['transfer_mandate', 'transfer_proposal', 'transfer_outcome']) {
+  assert.throws(() => db('delete from veni_billing.' + t));
+  assert.throws(() => db('truncate veni_billing.' + t + ' cascade'));
+}
+pass(
+  'R01/R03 genuine aged direct token denied, fresh exact recipient accepted; concurrent acceptance and lost-response retry returned identical receipt; one owner revision, one immutable outcome, no product membership or role created',
+);
+
 const previous = uuid(db('select customer_id from veni_billing.account where id=' + literal(personal)));
 for (const person of [viewer, other]) {
   db(
@@ -494,17 +778,13 @@ assert.equal(
 );
 await denied(await rpc('commercial_accounts', { p_account: personal }, owner.token));
 assert.ok((await auth('/auth/v1/admin/users/' + winner.id, { method: 'DELETE', headers: admin })).ok);
-db(
-  'select veni_billing.recover_owner(' +
-    literal(A.account) +
-    ',' +
-    revision +
-    ',' +
-    literal(other.id) +
-    ',' +
-    literal(randomUUID()) +
-    ')',
-);
+assert.throws(() => recover(other, randomUUID()));
+const recovery = attest(other, { purpose: 'detached_recovery', from: winner.party });
+assert.throws(() => recover(bursar, recovery));
+recover(other, recovery);
+await other.signInAgain();
+assert.equal((await list(other, A.account)).length, 0);
+assert.equal((await settle(other, recovery, 'accept')).outcome, 'accepted');
 assert.equal((await list(other, A.account))[0].billing_role, 'owner');
 pass(
   '11 Auth deletion detached the login, retained personal and organisation identities/history, and audited verified owner recovery',
