@@ -148,6 +148,16 @@ begin
   if not exists(select from veni_finance.authority where book=b and principal=session_user and capability=cap)
     then raise insufficient_privilege using message='finance authority required'; end if;
 end $$;
+-- All command families share one key namespace within the locked book.
+create function veni_finance.check_operation_key(b uuid,k uuid,family text) returns void
+language plpgsql stable set search_path='' as $$
+begin
+  if k is null or (family<>'fact' and exists(select from veni_finance.operation where (book,operation_key)=(b,k)))
+    or (family<>'close' and exists(select from veni_finance.period_close where (book,operation_key)=(b,k)))
+    or (family<>'reconcile' and exists(select from veni_finance.reconciliation where (book,operation_key)=(b,k))) then
+    raise exception 'operation key conflict' using errcode='23505';
+  end if;
+end $$;
 create function veni_finance.guard_entry() returns trigger language plpgsql set search_path='' as $$
 begin
   perform veni_finance.lock_book(new.book);
@@ -220,6 +230,7 @@ begin
   select * into e from veni_finance.evidence where (book,id)=(b,fact);
   capability := case e.kind when 'issue' then 'issue' when 'credit' then 'credit' else 'fixtures' end;
   perform veni_finance.require_authority(b,capability);
+  perform veni_finance.check_operation_key(b,op_key,'fact');
   if e.id is null or op_key is null then raise exception 'invalid financial operation'; end if;
   select * into prior from veni_finance.operation where (book,operation_key)=(b,op_key);
   if found then
@@ -345,6 +356,7 @@ language plpgsql security definer set search_path='' as $$
 declare prior uuid;
 begin
   perform veni_finance.require_authority(b,'close');
+  perform veni_finance.check_operation_key(b,op_key,'close');
   select period into prior from veni_finance.period_close where (book,operation_key)=(b,op_key);
   if found then
     if prior<>p or p is null then raise exception 'period closure key conflict'; end if;
@@ -366,6 +378,7 @@ language plpgsql security definer set search_path='' as $$
 declare report veni_finance.reconciliation; window_days daterange;
 begin
   perform veni_finance.require_authority(b,'reconcile');
+  perform veni_finance.check_operation_key(b,op_key,'reconcile');
   select * into report from veni_finance.reconciliation where (book,operation_key)=(b,op_key);
   if found then
     if report.batch is distinct from batch_id then raise exception 'reconciliation key conflict'; end if;

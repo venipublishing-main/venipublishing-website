@@ -398,6 +398,7 @@ export async function checkFinance({
   const reportKey = nonce(),
     badBatch = batch(false);
   const reportQuery = (id, k) => `select veni_finance.reconcile(${q(book)},${q(id)},${q(k)})`;
+  await assert.rejects(asOperator(reportQuery(badBatch, key)), /key conflict/);
   const report = await asOperator(reportQuery(badBatch, reportKey));
   assert.equal(await asOperator(reportQuery(badBatch, reportKey)), report);
   const groups = (id) =>
@@ -424,6 +425,7 @@ export async function checkFinance({
   );
   const closeKey = nonce();
   const close = `select veni_finance.close_period(${q(book)},${q(period)},${q(closeKey)})`;
+  await assert.rejects(asOperator(`select veni_finance.close_period(${q(book)},${q(period)},${q(reportKey)})`), /key conflict/);
   assert.equal(await asOperator(close), period);
   assert.equal(await asOperator(close), period);
   await assert.rejects(act('collect', random, 1), /period unavailable/);
