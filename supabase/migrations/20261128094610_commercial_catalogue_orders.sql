@@ -7,12 +7,22 @@ create extension if not exists btree_gist with schema extensions;
 set local search_path = pg_catalog, extensions;
 
 -- Catalogue records are append-only and provisioned by the private migration/operator owner.
+-- Product/capability eligibility is a reviewed contract. Unknown combinations fail closed.
+create function veni_orders.permitted_subject(product text, capability text) returns text
+language sql immutable strict set search_path='' as $$
+  select case
+    when product in ('performance','reserve') and capability='workspace' then 'environment'
+    when product='synthetic_fixture' and capability='personal_demo' then 'self'
+    when product='synthetic_fixture' and capability='dependent_demo' then 'dependent'
+  end
+$$;
 create table veni_orders.product (
-  code text primary key check (code in ('reserve','performance','arcana'))
+  code text primary key check (code in ('reserve','performance','arcana','synthetic_fixture'))
 );
 create table veni_orders.capability (
   product text references veni_orders.product,
   code text check (code ~ '^[a-z][a-z0-9_-]{0,63}$'),
+  check (veni_orders.permitted_subject(product,code) is not null),
   primary key (product,code)
 );
 create table veni_orders.offer (
@@ -21,6 +31,8 @@ create table veni_orders.offer (
   product text not null,
   capability text not null,
   plan_code text not null check (plan_code ~ '^[a-z][a-z0-9_-]{0,63}$'),
+  allowed_subject text generated always as (veni_orders.permitted_subject(product,capability)) stored not null,
+  unique (id,allowed_subject),
   unique (supplier,product,plan_code),
   foreign key (product,capability) references veni_orders.capability
 );
@@ -40,6 +52,7 @@ create table veni_orders.price_revision (
   tax_rule text not null check (tax_rule='synthetic_inclusive_v1'),
   tax_bps integer not null check (tax_bps between 0 and 10000),
   check ((cadence='complimentary')=(unit_minor=0)),
+  foreign key (offer,subject) references veni_orders.offer(id,allowed_subject),
   unique (offer,version),
   exclude using gist (offer with =, valid_during with &&)
 );
@@ -82,6 +95,11 @@ create table veni_orders.purchase (
   foreign key (supplier,supplier_from) references veni_billing.supplier_revision(supplier_id,effective_from),
   unique(account,operation_key)
 );
+-- Values captured together at purchase. The old order never joins mutable bindings to reconstruct its scope.
+create type veni_orders.beneficiary_scope as (
+  payer uuid, customer uuid, subject text, beneficiary uuid, organisation uuid,
+  reserve_business uuid, performance_org uuid, verification uuid
+);
 create table veni_orders.order_line (
   purchase uuid references veni_orders.purchase,
   position smallint check (position between 1 and 20),
@@ -91,6 +109,20 @@ create table veni_orders.order_line (
   product text not null, capability text not null, plan_code text not null,
   description text not null, terms text not null, cadence text not null,
   subject text not null, beneficiary uuid not null,
+  scope veni_orders.beneficiary_scope not null,
+  scope_captured_at timestamptz not null check (isfinite(scope_captured_at)),
+  check ((scope).payer is not null and (scope).customer is not null
+    and (scope).subject is not distinct from subject and (scope).beneficiary is not distinct from beneficiary
+    and case subject
+      when 'environment' then (scope).organisation is not null and (scope).verification is not null
+        and num_nonnulls((scope).reserve_business,(scope).performance_org)=1
+        and ((product='reserve' and (scope).reserve_business is not null)
+          or (product='performance' and (scope).performance_org is not null))
+      when 'dependent' then num_nonnulls((scope).organisation,(scope).reserve_business,(scope).performance_org)=0
+        and (scope).verification is not null
+      when 'self' then num_nonnulls((scope).organisation,(scope).reserve_business,(scope).performance_org,(scope).verification)=0
+        and beneficiary=(scope).customer
+      else false end),
   quantity integer not null check (quantity between 1 and 1000),
   unit_minor bigint not null,
   currency text not null check (currency='ZAR'),
@@ -129,18 +161,42 @@ grant select on all tables in schema veni_orders to veni_billing_executor;
 grant insert on veni_orders.purchase, veni_orders.order_line, veni_orders.order_event to veni_billing_executor;
 grant select on veni_billing.supplier_revision, veni_billing.environment, veni_billing.dependent_beneficiary to veni_billing_executor;
 
--- The verified environment must match the plan's product, including at organisations sharing users.
-create function veni_orders.eligible(a veni_billing.account, subject text, target uuid, product text)
-returns boolean language sql stable set search_path='' as $$
-  select case subject
-    when 'environment' then a.kind='organisation' and exists (select from veni_billing.environment e
-      where e.id=target and e.account_id=a.id and e.customer_id=a.customer_id and e.active and
-      ((product='performance' and e.performance_org is not null) or (product='reserve' and e.reserve_business is not null)))
-    when 'self' then a.kind='person' and target=a.customer_id
-    when 'dependent' then a.kind='person' and exists (select from veni_billing.dependent_beneficiary d
-      where d.account_id=a.id and d.person_id=target and d.active)
-    else false end
+-- One resolver for both discovery and purchase. Only verified institutional bindings have a product target.
+create function veni_orders.scopes(a veni_billing.account, subject_kind text, target uuid, product text, capability text)
+returns setof veni_orders.beneficiary_scope language sql stable set search_path='' as $$
+  select a.id,a.customer_id,subject_kind,target,b.org,b.business,b.school,b.proof
+  from (
+    select e.organisation_id as org,e.reserve_business as business,e.performance_org as school,e.verification as proof
+    from veni_billing.environment e
+    where subject_kind='environment' and a.kind='organisation' and e.id=target and e.account_id=a.id
+      and e.customer_id=a.customer_id and e.active and ((product='performance' and e.performance_org is not null)
+        or (product='reserve' and e.reserve_business is not null))
+    union all
+    select null,null,null,d.verification from veni_billing.dependent_beneficiary d
+    where subject_kind='dependent' and a.kind='person' and d.account_id=a.id and d.person_id=target and d.active
+    union all
+    select null,null,null,null where subject_kind='self' and a.kind='person' and a.customer_id=target
+  ) b where subject_kind=veni_orders.permitted_subject(product,capability)
 $$;
+create function veni_orders.scope_key(s veni_orders.beneficiary_scope) returns text
+language sql stable strict set search_path='' as $$
+  select encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex')
+$$;
+
+-- FOR SHARE needs an UPDATE privilege in PostgreSQL. Keep the narrow lock operation private
+-- so the API executor never gains write access to either verification registry.
+create function veni_orders.lock_binding(payer uuid, subject_kind text, target uuid) returns boolean
+language plpgsql security definer set search_path='' as $$
+begin
+  if subject_kind='environment' then
+    perform from veni_billing.environment e where e.id=target and e.account_id=payer and e.active for share;
+  elsif subject_kind='dependent' then
+    perform from veni_billing.dependent_beneficiary d where d.account_id=payer and d.person_id=target and d.active for share;
+  else
+    return subject_kind='self'; -- the containing transaction already holds the payer account lock
+  end if;
+  return found;
+end $$;
 -- Retirement is terminal even when an operator previously scheduled a later publication.
 create function veni_orders.published(plan_id uuid, at_time timestamptz) returns boolean
 language sql stable set search_path='' as $$
@@ -162,16 +218,17 @@ language sql stable security definer set search_path='' as $$
 $$;
 create function public.commercial_available_prices(p_account uuid,p_beneficiary uuid) returns table
   (price uuid, offer uuid, version integer, product text, capability text, plan_code text, description text,
-   terms text, cadence text, subject text, currency text, unit_minor bigint, tax_rule text, tax_bps integer)
+   terms text, cadence text, subject text, currency text, unit_minor bigint, tax_rule text, tax_bps integer, scope_key text)
 language sql stable security definer set search_path='' as $$
   select r.id,o.id,r.version,o.product,o.capability,o.plan_code,r.description,r.terms,r.cadence,r.subject,
-    r.currency,r.unit_minor,r.tax_rule,r.tax_bps
+    r.currency,r.unit_minor,r.tax_rule,r.tax_bps,veni_orders.scope_key(binding)
   from public.commercial_accounts(p_account) access
   join veni_billing.account a on a.id=access.account_id
   join veni_billing.supplier s on s.id=a.supplier_id and s.active
   join veni_orders.offer o on o.supplier=s.id
   join veni_orders.price_revision r on r.offer=o.id and r.valid_during @> statement_timestamp()
-  where a.id=p_account and veni_orders.eligible(a,r.subject,p_beneficiary,o.product)
+  cross join lateral veni_orders.scopes(a,r.subject,p_beneficiary,o.product,o.capability) binding
+  where a.id=p_account
     and veni_orders.published(o.id,statement_timestamp())
     and exists(select from veni_billing.supplier_revision v where v.supplier_id=s.id and v.effective_from<=statement_timestamp())
 $$;
@@ -190,6 +247,7 @@ declare
   item jsonb;
   price_row veni_orders.price_revision;
   plan veni_orders.offer;
+  pinned veni_orders.beneficiary_scope;
   line veni_orders.order_line;
   lines veni_orders.order_line[] := '{}';
   gross bigint := 0;
@@ -228,8 +286,9 @@ begin
   if not found then raise exception 'supplier unavailable' using errcode='22023'; end if;
 
   for item in select value from jsonb_array_elements(p_lines) loop
-    if jsonb_typeof(item)<>'object' or not (item ?& array['price','beneficiary','quantity'])
-      or item-array['price','beneficiary','quantity','promotion']<>'{}'::jsonb
+    if jsonb_typeof(item)<>'object' or not (item ?& array['scope_key','price','beneficiary','quantity'])
+      or item-array['scope_key','price','beneficiary','quantity','promotion']<>'{}'::jsonb
+      or jsonb_typeof(item->'scope_key')<>'string' or (item->>'scope_key') !~ '^[0-9a-f]{64}$'
       or jsonb_typeof(item->'quantity')<>'number' or (item->>'quantity') !~ '^[1-9][0-9]{0,3}$'
       or jsonb_typeof(item->'price')<>'string' or jsonb_typeof(item->'beneficiary')<>'string'
       or (item ? 'promotion' and jsonb_typeof(item->'promotion')<>'string') then
@@ -248,9 +307,15 @@ begin
     if not found then raise exception 'price unavailable' using errcode='22023'; end if;
     select o.* into plan from veni_orders.offer o where o.id=price_row.offer and o.supplier=a.supplier_id
       and veni_orders.published(o.id,instant);
-    if not found or not veni_orders.eligible(a,price_row.subject,line.beneficiary,plan.product) then
+    if not found or not veni_orders.lock_binding(a.id,price_row.subject,line.beneficiary) then
       raise exception 'offer unavailable' using errcode='22023';
     end if;
+    select * into pinned from veni_orders.scopes(a,price_row.subject,line.beneficiary,plan.product,plan.capability);
+    if not found or veni_orders.scope_key(pinned) is distinct from item->>'scope_key' then
+      raise exception 'beneficiary scope unavailable or changed' using errcode='22023';
+    end if;
+    line.scope := pinned;
+    line.scope_captured_at := clock_timestamp();
     line.purchase := order_id;
     line.position := cardinality(lines)+1;
     line.offer := plan.id;

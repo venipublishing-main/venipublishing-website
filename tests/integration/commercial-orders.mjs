@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { checkAssociationRaces, receiptFingerprint } from './commercial-scope-races.mjs';
 import { randomUUID } from 'node:crypto';
 
 // Called with the genuine C2.1 identities and verified bindings on each isolated C2.2 fixture.
 export async function checkOrders({
+  raceTargets,
+  project,
   db,
   rpc,
   ok,
@@ -30,11 +33,11 @@ export async function checkOrders({
   const span = (start = past, end = 'null') => `tstzrange(${start},${end},'[)')`;
   db(`insert into veni_billing.supplier_revision(supplier_id,effective_from,registered_name,tax_status,verification)
       values(${q(supplier)},${past},'Synthetic review supplier','unverified',gen_random_uuid());
-      insert into veni_orders.product values ('performance');
-      insert into veni_orders.capability values ('performance','workspace')`);
-  function offer(code, source = supplier) {
+      insert into veni_orders.product values ('performance'),('reserve'),('synthetic_fixture');
+      insert into veni_orders.capability values ('performance','workspace'),('reserve','workspace'),('synthetic_fixture','personal_demo'),('synthetic_fixture','dependent_demo')`);
+  function offer(code, source = supplier, product = 'performance', capability = 'workspace') {
     return db(`insert into veni_orders.offer(supplier,product,capability,plan_code)
-      values(${q(source)},'performance','workspace','${code}') returning id`);
+      values(${q(source)},'${product}','${capability}','${code}') returning id`);
   }
   function price(
     plan,
@@ -56,7 +59,9 @@ export async function checkOrders({
     db(`insert into veni_orders.release values(${q(plan)},${now},'${status}')`);
   const plan = offer('org');
   const mainPrice = price(plan);
+  const scopeKeys = new Map();
   const line = (priceId = mainPrice, target = envRow, quantity = 1) => ({
+    scope_key: scopeKeys.get(target) ?? '0'.repeat(64),
     price: priceId,
     beneficiary: target,
     quantity,
@@ -71,6 +76,12 @@ export async function checkOrders({
   const place = (body, token = bursar.token) => rpc('commercial_place_order', body, token);
   const prices = (target, account = A.account, token = bursar.token) =>
     rpc('commercial_available_prices', { p_account: account, p_beneficiary: target }, token);
+  async function discover(priceId, target, account = A.account, token = bursar.token) {
+    const matches = await ok(await prices(target, account, token), 'discover verified target');
+    const key = matches.find((p) => p.price === priceId)?.scope_key;
+    assert.match(key ?? '', /^[0-9a-f]{64}$/);
+    scopeKeys.set(target, key);
+  }
   const read = (id, account = A.account, token = bursar.token) =>
     rpc('commercial_order_receipt', { p_account: account, p_order: id }, token);
   const invalid = async (body, token) => {
@@ -88,6 +99,7 @@ export async function checkOrders({
   assert.deepEqual(await ok(await prices(envRow), 'unpublished list'), []);
   await invalid(request());
   release(plan, 'published');
+  await discover(mainPrice, envRow);
   assert.deepEqual(
     (await ok(await prices(envRow), 'published list')).map((x) => x.price),
     [mainPrice],
@@ -139,7 +151,10 @@ export async function checkOrders({
   assert.deepEqual(await ok(await read(first.id), 'receipt'), first);
   assert.deepEqual(
     await ok(
-      await place({ ...req, p_lines: [{ quantity: 1, beneficiary: envRow, price: mainPrice }] }),
+      await place({
+        ...req,
+        p_lines: [{ quantity: 1, beneficiary: envRow, price: mainPrice, scope_key: scopeKeys.get(envRow) }],
+      }),
       'canonical JSON retry',
     ),
     first,
@@ -252,9 +267,10 @@ export async function checkOrders({
     'C22 10-11 bounded quantity/currency/amount, aggregate limit, two-line tax and discount rounding, one concurrent redemption and atomic final-event failure/retry',
   );
 
-  const pilot = offer('pilot');
+  const pilot = offer('pilot', supplier, 'synthetic_fixture', 'personal_demo');
   const free = price(pilot, { amount: 0, cadence: 'complimentary', subject: 'self' });
   release(pilot, 'published');
+  await discover(free, owner.party, personal, owner.token);
   const freeReq = request([line(free, owner.party)], personal);
   const gift = await ok(await place(freeReq, owner.token), 'personal complimentary');
   assert.equal(gift.status, 'no_charge');
@@ -263,19 +279,134 @@ export async function checkOrders({
     db(`select prior_state||'/'||outcome from veni_orders.order_event where purchase=${q(gift.id)}`),
     'draft/no_charge',
   );
-  const family = offer('family');
+  const family = offer('family', supplier, 'synthetic_fixture', 'dependent_demo');
   const childPrice = price(family, { subject: 'dependent' });
   release(family, 'published');
-  const familyReq = request([line(childPrice, coach.party)], personal);
-  await invalid(familyReq, owner.token);
+  await invalid(request([line(childPrice, coach.party)], personal), owner.token);
+  const proof = randomUUID();
   db(
-    `insert into veni_billing.dependent_beneficiary(account_id,person_id,verification) values(${q(personal)},${q(coach.party)},gen_random_uuid())`,
+    `insert into veni_billing.dependent_beneficiary(account_id,person_id,verification) values(${q(personal)},${q(coach.party)},${q(proof)})`,
   );
-  await ok(await place(familyReq, owner.token), 'verified dependent');
+  await discover(childPrice, coach.party, personal, owner.token);
+  const familyReq = request([line(childPrice, coach.party)], personal);
+  const familyReceipt = await ok(await place(familyReq, owner.token), 'verified dependent');
+  assert.deepEqual(familyReceipt.lines[0].scope, {
+    payer: personal,
+    customer: owner.party,
+    subject: 'dependent',
+    beneficiary: coach.party,
+    verification: proof,
+    organisation: null,
+    performance_org: null,
+    reserve_business: null,
+  });
+  assert.deepEqual(gift.lines[0].scope, {
+    ...familyReceipt.lines[0].scope,
+    subject: 'self',
+    beneficiary: owner.party,
+    verification: null,
+  });
+  const reservePlan = offer('practice', supplier, 'reserve');
+  const reservePrice = price(reservePlan, { amount: 0, cadence: 'complimentary' });
+  release(reservePlan, 'published');
+  await discover(reservePrice, practiceBinding);
+  const practice = await ok(
+    await place(request([line(reservePrice, practiceBinding)])),
+    'Reserve verified environment',
+  );
+  for (const [kind, receipt] of [
+    ['self', gift],
+    ['dependent', familyReceipt],
+    ['reserve', practice],
+  ])
+    receiptFingerprint(db, q, kind, receipt.id);
+  const reserveScope = practice.lines[0].scope;
+  assert.equal(
+    reserveScope.reserve_business,
+    db('select reserve_business from veni_billing.environment where id=' + q(practiceBinding)),
+  );
+  assert.equal(reserveScope.performance_org, null);
+  assert.equal(reserveScope.organisation, A.org);
+  assert.equal(
+    reserveScope.verification,
+    db('select verification from veni_billing.environment where id=' + q(practiceBinding)),
+  );
+  for (const [product, institutional, wrong] of [
+    ['reserve', reservePrice, envRow],
+    ['performance', mainPrice, practiceBinding],
+  ]) {
+    for (const subject of ['self', 'dependent']) {
+      for (const complimentary of [false, true]) {
+        const bad = offer(product + '-' + subject + '-' + complimentary, supplier, product);
+        assert.throws(
+          () =>
+            price(bad, {
+              subject,
+              amount: complimentary ? 0 : 101,
+              cadence: complimentary ? 'complimentary' : 'monthly',
+            }),
+          (err) => err.stderr.includes('foreign key constraint'),
+        );
+      }
+    }
+    for (const target of [owner.party, coach.party]) {
+      assert.ok(
+        !(await ok(await prices(target, personal, owner.token), 'personal price list')).some(
+          (p) => p.price === institutional,
+        ),
+      );
+      await invalid(request([line(institutional, target)], personal), owner.token);
+    }
+    await invalid(request([line(institutional, wrong)]));
+  }
+  assert.throws(() => db("insert into veni_orders.capability values('performance','personal_demo')"));
+  assert.ok(!(await ok(await prices(envRow), 'shared coach school A')).some((p) => p.price === reservePrice));
+  assert.deepEqual(await ok(await prices(secondBinding), 'shared coach other payer'), []);
+  pass(
+    'C22-R01 both institutional products rejected paid and complimentary personal/dependent provisioning and orders; exact Reserve and Performance targets, cross-payer scope and synthetic positive capabilities verified',
+  );
+  await checkAssociationRaces({
+    raceTargets,
+    project,
+    db,
+    q,
+    A,
+    B,
+    envRow,
+    first,
+    discover,
+    mainPrice,
+    request,
+    line,
+    place,
+    ok,
+    read,
+    invalid,
+    pass,
+    otherToken: other.token,
+  });
+  db(
+    `update veni_billing.dependent_beneficiary set active=false where account_id=${q(personal)} and person_id=${q(coach.party)}`,
+  );
+  await invalid({ ...familyReq, p_key: randomUUID() }, owner.token);
+  assert.deepEqual(
+    await ok(await place(familyReq, owner.token), 'inactive historic dependent'),
+    familyReceipt,
+  );
   db(
     `delete from veni_billing.dependent_beneficiary where account_id=${q(personal)} and person_id=${q(coach.party)}`,
   );
   await invalid(request([line(childPrice, coach.party)], personal), owner.token);
+  db(`insert into veni_billing.dependent_beneficiary(account_id,person_id,verification)
+    values(${q(personal)},${q(coach.party)},gen_random_uuid())`);
+  await invalid({ ...familyReq, p_key: randomUUID() }, owner.token);
+  assert.deepEqual(
+    await ok(await read(familyReceipt.id, personal, owner.token), 'replaced dependent proof'),
+    familyReceipt,
+  );
+  db(
+    `delete from veni_billing.dependent_beneficiary where account_id=${q(personal)} and person_id=${q(coach.party)}`,
+  );
   assert.equal(productState(), beforeRoles);
   for (const name of ['price_revision', 'release', 'purchase', 'order_line', 'order_event']) {
     assert.throws(() => db('delete from veni_orders.' + name));
@@ -288,6 +419,13 @@ export async function checkOrders({
     async afterDeletionAndLogout() {
       assert.equal(db('select login_id is null from veni_billing.party where id=' + q(gift.actor)), 't');
       assert.deepEqual(JSON.parse(db('select veni_orders.receipt(' + q(gift.id) + ')')), gift);
+      assert.deepEqual(
+        JSON.parse(db('select veni_orders.receipt(' + q(familyReceipt.id) + ')')),
+        familyReceipt,
+      );
+      pass(
+        'C22-R02 full personal and dependent receipts retained after payer Auth deletion and removal of original verification',
+      );
       await denied(await place(freeReq, owner.token));
       await denied(await place(request(), other.token));
       pass(

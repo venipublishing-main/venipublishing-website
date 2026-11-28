@@ -12,8 +12,8 @@ const fixture = resolve(fixturePath);
 assert.ok(['c21', 'c22'].includes(milestone));
 const orders = milestone === 'c22';
 const finalEntries = orders ? 20 : 19;
-const project = (orders ? 'veni_c22_' : 'veni_c21r_') + lane;
-const ports = orders ? { upgrade: 58521, clean: 58621 } : { upgrade: 58321, clean: 58421 };
+const project = (orders ? 'veni_c22r_' : 'veni_c21r_') + lane;
+const ports = orders ? { upgrade: 58721, clean: 58821 } : { upgrade: 58321, clean: 58421 };
 const origin = 'http://127.0.0.1:' + ports[lane];
 const config = readFileSync(join(fixture, 'supabase/config.toml'), 'utf8');
 assert.ok(config.split(/\r?\n/).includes('project_id = "' + project + '"'));
@@ -341,6 +341,20 @@ await denied(await reference(coach, revision, 'Denied'));
 assert.equal((await list(coach, A.account)).length, 0);
 pass('04 operational authority at both schools confers zero billing authority');
 const roleCount = () => db('select count(*) from performance.role_assignments');
+// Establish both spare operational targets before taking the no-grants baseline.
+const raceTargets = [];
+if (orders) {
+  for (const name of ['Original scope fixture', 'Replacement scope fixture']) {
+    raceTargets.push(
+      uuid(
+        await ok(
+          await rpc('performance_create_organization', { p_name: name, p_kind: 'School' }, organiserToken),
+          'provision Performance target',
+        ),
+      ),
+    );
+  }
+}
 const oldRoles = roleCount();
 const customer = uuid((await list(owner, A.account))[0].customer_id);
 const envRow = uuid(
@@ -497,6 +511,8 @@ let orderChecks;
 if (orders) {
   const { checkOrders } = await import('./commercial-orders.mjs');
   orderChecks = await checkOrders({
+    raceTargets,
+    project,
     db,
     rpc,
     ok,
@@ -518,6 +534,9 @@ if (orders) {
     performanceToken,
     literal,
   });
+  // Start the independent transfer checks with genuine fresh consent sessions after the order races.
+  await owner.signInAgain();
+  await replacement.signInAgain();
 }
 function attest(
   target,

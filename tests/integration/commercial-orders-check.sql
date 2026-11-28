@@ -40,5 +40,24 @@ begin
       is distinct from (l.gross,l.discount,l.tax,l.net,l.total) or e.actor is distinct from h.actor
       or e.outcome is distinct from h.status or e.occurred_at is distinct from h.ordered_at
   ) then raise exception 'order reconciliation failed'; end if;
+  foreach r in array array['anon','authenticated','service_role','performance_api','authenticator'] loop
+    if has_function_privilege(r,'veni_orders.lock_binding(uuid,text,uuid)','execute') then
+      raise exception 'unexpected private lock privilege for %',r; end if;
+  end loop;
+  if has_any_column_privilege('veni_billing_executor','veni_billing.environment','update')
+    or has_any_column_privilege('veni_billing_executor','veni_billing.dependent_beneficiary','update') then
+    raise exception 'buyer executor can mutate verified scope'; end if;
+  if exists(select from veni_orders.order_line l join veni_orders.purchase h on h.id=l.purchase
+    where ((l.scope).payer,(l.scope).customer) is distinct from (h.account,h.customer)
+      or l.subject is distinct from veni_orders.permitted_subject(l.product,l.capability)
+      or l.scope_captured_at<h.ordered_at) then raise exception 'invalid beneficiary snapshot'; end if;
+  if not exists(select from veni_orders.order_line l join veni_billing.environment current_binding on current_binding.id=l.beneficiary
+    where (l.scope).payer<>current_binding.account_id and (l.scope).organisation<>current_binding.organisation_id
+      and (l.scope).performance_org<>current_binding.performance_org and (l.scope).verification<>current_binding.verification) then
+    raise exception 'missing historical pre-reassociation scope'; end if;
+  if not exists(select from veni_orders.order_line l join veni_billing.party p on p.id=(l.scope).customer
+    where l.subject='dependent' and p.login_id is null and (l.scope).verification is not null
+      and not exists(select from veni_billing.dependent_beneficiary d where d.verification=(l.scope).verification)) then
+    raise exception 'missing preserved dependent verification after deletion'; end if;
 end $check$;
 select 'PASS nine private RLS relations and immutable triggers, three authenticated-only RPCs, executor privileges and full order reconciliation';
