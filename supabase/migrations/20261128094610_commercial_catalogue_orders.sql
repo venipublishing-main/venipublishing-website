@@ -143,12 +143,12 @@ returns boolean language sql stable set search_path='' as $$
 $$;
 -- Retirement is terminal even when an operator previously scheduled a later publication.
 create function veni_orders.published(plan_id uuid, at_time timestamptz) returns boolean
-language sql stable set search_path='' as $
+language sql stable set search_path='' as $$
   select not exists (select from veni_orders.release r where r.offer=plan_id
     and r.effective_at<=at_time and r.status='retired')
     and coalesce((select r.status='published' from veni_orders.release r where r.offer=plan_id
       and r.effective_at<=at_time order by r.effective_at desc limit 1),false)
-$;
+$$;
 create function veni_orders.receipt(p_id uuid) returns jsonb language sql stable set search_path='' as $$
   select (to_jsonb(h) - 'request_digest' - 'operation_key') || jsonb_build_object('lines',
     (select jsonb_agg(to_jsonb(l)-'purchase' order by position) from veni_orders.order_line l where l.purchase=h.id))
