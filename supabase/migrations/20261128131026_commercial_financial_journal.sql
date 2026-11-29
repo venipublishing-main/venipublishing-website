@@ -138,13 +138,37 @@ create table veni_finance.exception (
   recorded_at timestamptz not null default clock_timestamp(),check(num_nonnulls(entry,item)=1)
 );
 
--- The book mutex serializes commands, period closure, credit headroom and document serial allocation.
-create function veni_finance.lock_book(b uuid) returns void language sql volatile set search_path='' as $$
-  select pg_advisory_xact_lock(hashtextextended('veni_finance:'||b::text,0))
-$$;
+-- Commands and writers of mutable book inputs share a transaction-scoped mutex.
+-- Under READ COMMITTED, subsequent statements in VOLATILE routines see the lock holder's commit.
+create function veni_finance.lock_book(b uuid) returns void language plpgsql volatile set search_path='' as $$
+begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'financial writes require READ COMMITTED' using errcode='25000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('veni_finance:'||b::text,0));
+end $$;
+
+create function veni_finance.lock_authority_change() returns trigger language plpgsql set search_path='' as $$
+begin
+  if tg_op='DELETE' then
+    perform veni_finance.lock_book(old.book);
+    return old;
+  end if;
+  if tg_op='UPDATE' and old.book<>new.book then
+    perform veni_finance.lock_book(least(old.book,new.book));
+    perform veni_finance.lock_book(greatest(old.book,new.book));
+  else
+    perform veni_finance.lock_book(new.book);
+  end if;
+  return new;
+end $$;
+create trigger serialize_authority before insert or update or delete on veni_finance.authority
+  for each row execute function veni_finance.lock_authority_change();
+create trigger prevent_authority_truncate before truncate on veni_finance.authority
+  for each statement execute function veni_billing.immutable_history();
+
 create function veni_finance.require_authority(b uuid,cap text) returns void language plpgsql set search_path='' as $$
 begin
-  perform veni_finance.lock_book(b);
   if not exists(select from veni_finance.authority where book=b and principal=session_user and capability=cap)
     then raise insufficient_privilege using message='finance authority required'; end if;
 end $$;
@@ -227,6 +251,7 @@ declare
   original_entry uuid; original_amount bigint; used_amount numeric;
   ar_part bigint; result jsonb; capability text;
 begin
+  perform veni_finance.lock_book(b);
   select * into e from veni_finance.evidence where (book,id)=(b,fact);
   capability := case e.kind when 'issue' then 'issue' when 'credit' then 'credit' else 'fixtures' end;
   perform veni_finance.require_authority(b,capability);
@@ -355,6 +380,7 @@ create function veni_finance.close_period(b uuid,p uuid,op_key uuid) returns uui
 language plpgsql security definer set search_path='' as $$
 declare prior uuid;
 begin
+  perform veni_finance.lock_book(b);
   perform veni_finance.require_authority(b,'close');
   perform veni_finance.check_operation_key(b,op_key,'close');
   select period into prior from veni_finance.period_close where (book,operation_key)=(b,op_key);
@@ -377,6 +403,7 @@ create function veni_finance.reconcile(b uuid,batch_id uuid,op_key uuid) returns
 language plpgsql security definer set search_path='' as $$
 declare report veni_finance.reconciliation; window_days daterange;
 begin
+  perform veni_finance.lock_book(b);
   perform veni_finance.require_authority(b,'reconcile');
   perform veni_finance.check_operation_key(b,op_key,'reconcile');
   select * into report from veni_finance.reconciliation where (book,operation_key)=(b,op_key);
