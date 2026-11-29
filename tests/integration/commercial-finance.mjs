@@ -20,6 +20,7 @@ export async function checkFinance({
   reserveToken,
   performanceToken,
   literal: q,
+  expectedEntries = 21,
   upgrade,
 }) {
   assert.ok(['veni_c23_upgrade', 'veni_c23_clean'].includes(project));
@@ -106,7 +107,7 @@ export async function checkFinance({
     assert.equal(db("select to_regnamespace('veni_finance') is null"), 't');
     upgrade();
   }
-  assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), '21');
+  assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), String(expectedEntries));
   assert.equal(digestOrder(), before);
   assert.equal(db('select count(*) from veni_finance.entry'), '0');
   assert.equal(db('select count(*) from veni_finance.document'), '0');
