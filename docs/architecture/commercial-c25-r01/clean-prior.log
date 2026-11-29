@@ -1,0 +1,45 @@
+PASS 13 direct owner, unrelated person and same-person delegate Arcana private reading, card and journal boundaries
+PASS 01 eight concurrent creates produced one personal account and one opening event
+PASS 02 unrelated organisational accounts return empty scoped reads in both directions
+PASS clean installation; six direct and two delegated sessions retained; existing hook definition identical
+PASS pre-existing accounts, owners, manager, references, revisions and audit count preserved
+PASS 03 bursar can update billing reference; authority administration, Performance workspace and athlete table denied
+PASS 04 operational authority at both schools confers zero billing authority
+PASS R03 two separately bound schools: membership suspension in A and role removal in B affected only the corresponding environment
+PASS 07 revoked viewer denied using the same live token; unrevoked viewer was read-only
+PASS C22 04-09 server totals, direct manager, two school bindings sharing coach, foreign supplier, unrelated/delegated actors, eight concurrent submissions, canonical retry and conflict
+PASS C22 01-03 exact inclusive start/exclusive end, nonoverlap, unpublished/future/expired/retired denial and immutable prior price and terms
+PASS C22 10-11 bounded quantity/currency/amount, aggregate limit, two-line tax and discount rounding, one concurrent redemption and atomic final-event failure/retry
+PROVENANCE {"kind":"self","id":"c819226b-e16e-4d5e-9b5e-3870faedb64e","digest":"84127c67bff49d060d7bdcb04affe007d61b8684002c438955b47a2b90945ec3"}
+PROVENANCE {"kind":"dependent","id":"3ba8aca5-2746-4025-80a6-84458c512710","digest":"8134ea1b66820d119862ee9d25d9b6bffe8ad80b71d6f438a6c412ee49e5ee97"}
+PROVENANCE {"kind":"reserve","id":"f7eb6b97-ca65-48a4-b013-6d9b3bcb98b8","digest":"407d915c87ed93006094b6401f1ba9c9c45e2a889235c2a4580a77cd5cdc9afe"}
+PASS C22-R01 both institutional products rejected paid and complimentary personal/dependent provisioning and orders; exact Reserve and Performance targets, cross-payer scope and synthetic positive capabilities verified
+PROVENANCE {"kind":"original-environment","id":"9399dc57-072f-4085-8d65-ab867c1e9b34","digest":"887ea96a9f787cb8bde12beb8464f78924662deaa6a0c1c4bc142df2484efc3c"}
+PROVENANCE {"kind":"replacement-environment","id":"5d4ae4bd-e968-433b-a035-e9f92e1021ae","digest":"544a740d92def2b1ed40ad98b5e86fc2b30f473cb64b05f169cfda80acf8a3b3"}
+PASS C22-R02 observed both lock orderings: committed deactivation denied waiting purchase; reassociation waited behind accepted purchase. Original and replacement receipts pinned different payers, organisations, Performance targets and verification for the same association ID
+PASS C22 13-14 complimentary zero consideration, verified personal dependent only, immutable history, unchanged entitlement, membership and role digests
+PASS C23 populated immutable orders preserved; installation created no journal, invoice, revenue or payment
+BALANCE L01 before fulfilment {"receivable":0,"clearing":0,"bank":48450,"deferred":-50000,"fee_expense":1550,"service_revenue":0}
+PASS L01 gross R500 retained, separate R15.50 fee, R484.50 bank; recognition only after synthetic fulfilment
+PASS L02 R100 paid credit and evidenced refund, R400 earned; concurrent R300 credits produced one note and one obligation reduction
+PASS L03 expired-order cash held as an unallocated liability, exception recorded, evidenced return balanced
+PASS L04 bounded complimentary evidence retained with zero journal, payment, revenue or grant
+PASS C23 historical beneficiary and legal snapshots, split synthetic tax credits, owner/manager/viewer reads and revoked/delegated/cross-payer denials
+PASS L06 deterministic variable allocations conserved; empty, unbalanced, orphan, cross-book, sealed and wrong-currency writes denied
+PASS L08 synthetic R30 bank removal linked to dispute loss after fulfilment; original R500 revenue retained
+RECONCILIATION {"exceptions":{"matched":17,"mismatch":2,"duplicate":2,"missing_journal":1,"missing_statement":1},"exact":{"matched":21}}
+PASS L05 unmatched, missing, duplicate, fee and currency mismatches remained recorded; exact statement reconciled in a new sealed batch
+FINANCE_RESTORE {"book":"643e8a22-c21a-4ad1-add4-5a3eb3beefed","issue":"99ee586d-32cf-4620-854f-06f5607d35b0","key":"d7ac3fde-b29f-4a63-9200-f30cbdca01be","receipt":{"book":"643e8a22-c21a-4ad1-add4-5a3eb3beefed","kind":"issue","entry":"32ea3fc8-56ca-40ff-8a0f-0a91a8184c6d","document":"102c0f69-0756-4fc1-af77-dfb123057c09","evidence":"99ee586d-32cf-4620-854f-06f5607d35b0","amount_minor":50000},"document":"35e770ad-2045-4964-876c-c8a56521f71b","familyHash":"d926cadfab63fe361035ee1fe73bf52f461dc46fd57929b19fec635bb5ad5401","historical":"4c0dd45b-c40c-458e-899b-26a47680b791","historicalHash":"ae0c1532a9d4491753903222be1c18f3c2e260ddae8f1dc25ce79e14bf557abd","operator":"c23_fixture_operator"}
+PASS L07 lost invoice response recovered after period close; restore replay input captured
+PASS R01/R02 old direct-transfer path denied; missing and wrong mandate, parties, account and delegated sessions denied; cancel, reject, expiry, stale revision and unavailable parties closed without changing ownership; linked/banned recovery denied
+PASS R01 exactly one competing proposal pending; original owner and product roles preserved; waiting for genuine authentication to age
+PASS R01/R03 genuine aged direct token denied, fresh exact recipient accepted; concurrent acceptance and lost-response retry returned identical receipt; one owner revision, one immutable outcome, no product membership or role created
+PASS 09 two typed dependent beneficiaries; no extra billing authority, product roles or entitlement grants
+PASS 10 both genuine delegated product sessions denied on all four RPCs; anonymous and service role denied
+PASS 12 invalid and stale operations preserved account revision and immutable history
+PASS 11 Auth deletion detached the login, retained personal and organisation identities/history, and audited verified owner recovery
+PASS C22-R02 full personal and dependent receipts retained after payer Auth deletion and removal of original verification
+PASS C22 07/12 deleted personal buyer and logged-out organisational owner denied with original JWT, entire order receipt survived Auth deletion
+PASS C23 buyer Auth deletion retained the complete financial document, legal identity, journal and original dependent scope
+PASS revoked direct session refused with its original, unexpired access token
+PASS private tables under RLS and no client schema access, table ACLs or recovery execution

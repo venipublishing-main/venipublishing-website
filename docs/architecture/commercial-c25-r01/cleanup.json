@@ -1,0 +1,36 @@
+{
+  "removed": {
+    "clean": {
+      "containers": 6,
+      "volumes": 2,
+      "networks": 1
+    },
+    "upgrade": {
+      "containers": 6,
+      "volumes": 2,
+      "networks": 1
+    }
+  },
+  "host_inventory": {
+    "containers": {
+      "before": 10,
+      "after": 10,
+      "added": 0,
+      "removed": 0
+    },
+    "volumes": {
+      "before": 16,
+      "after": 16,
+      "added": 0,
+      "removed": 0
+    },
+    "networks": {
+      "before": 4,
+      "after": 4,
+      "added": 0,
+      "removed": 0
+    }
+  },
+  "fixture_ports_free": true,
+  "previous_review_checkout_at_original_commit": true
+}

@@ -1,0 +1,35 @@
+# Local commercial entitlement review
+
+Use the corrected 22-entry C2.4 disposable fixture at `a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b`. C2.5 adds one migration. The five existing commercial migrations retain their original bytes. The migration creates an empty private schema and four NOLOGIN roles. Reviewer and consumer appointments, policy rows, sample product routes and demo grants are installed only in the disposable tests.
+
+## Entitlement decisions
+
+Stable capability codes come from the accepted catalogue. A paid policy pins one supplier book, price revision, product, capability and finite synthetic validity interval. Its immutable grant identifies the original order line, invoice, typed beneficiary snapshot and every contributing economic collection. At consumption, each positive order line records the policy identity available for its exact price revision. A funded line with a missing policy stays open for review under its original terms. Installing a policy later cannot retrospectively authorize that purchase.
+
+A worker calls `consume_batch` with an autocommitting SQL transport authenticated as its own book-scoped principal. The private pending query discovers committed C2.4 outbox rows even if the payment worker has acknowledged them. In each consumption transaction the database takes the C2.3 book mutex, checks current authority, authenticates the source against verified payment and balanced journal evidence, and writes the contribution, grants and receipt atomically. The original suspense notification and the independently reviewed allocation have distinct outcomes.
+
+The synthetic paid rule requires coverage of the whole invoice and zero remaining receivables. Only positive purchased lines with an applicable policy qualify. A booked credit, refund, dispute or linked return places that purchase's paid source on hold. Independent complimentary, pilot and manual sources require immutable reviewer evidence and separate consumption. Eligible sources combine with boolean OR. Every decision checks its time window, current verification and operational relationship. Lifecycle revisions support suspension, resumption and terminal revocation.
+
+The adapters call fixed audience-specific fixture RPCs on loopback. They check the exact returned product, capability, beneficiary target and decision. The existing Reserve and Performance session guards and active operational relationships govern the caller. The commercial response contains a decision ID and status. Detailed source evaluations stay private. Existing product traffic continues to use the accepted product contracts.
+
+## Reviewed paid activation recovery
+
+A verified allocation creates an immutable consumption receipt and a disposition for every positive order line. Partial coverage, an unavailable original beneficiary, missing or invalid policy windows, financial adjustments and successful grants are recorded separately. A mixed purchase can activate only some lines. Each funded case retains the triggering receipt, exact signed-source contribution IDs, original invoice, order position, immutable scope and policy identity.
+
+A principal with the book's review duty can page through `veni_entitlement.review_paid_cases(book, after_id)`. This includes the original outcome and latest recovery receipt. To reconcile one funded case, the independent reviewer calls `veni_entitlement.recover_paid(book, case_id, operation_key, evidence_sha256, reason)`. The operation accepts no target, replacement policy, financial amount or grant type. The review evidence is synthetic. Enrolment and verification of real reviewers and evidence remain production gates.
+
+The operation takes the financial book lock under READ COMMITTED, checks current authority, validates each original contribution through the verified allocation view, and checks the invoice snapshot, receivable, original scope and policy. The original active binding is checked under the C2.2 association lock. A missing policy at full funding remains unresolved, even if a new policy has since been installed. Expiry and adverse financial history are retained. A previous grant keeps its identity and lifecycle.
+
+Each fresh review writes its own immutable decision. Reusing its original key and review inputs recovers that historical receipt. A fresh review can record a different disposition if eligibility has changed. The consumer receipt, economic contributions, supplier books and product roles are untouched by recovery.
+
+## Disposable replay
+
+1. Prepare the accepted clean and populated lanes, their C2.4 fixture principals and genuine Auth/PostgREST using the preceding review package. The named projects are `veni_c23_clean` and `veni_c23_upgrade`. Snapshot Docker inventory before provisioning. Keep the accepted 22 migration hashes available.
+2. For clean installation, include `20261129120121_commercial_entitlements.sql` as entry 23 from first boot. For populated upgrade, first run the next step on entry 22, fingerprint the four existing commercial schemas, apply entry 23 locally, and verify that all 53 table fingerprints match.
+3. Run `node tests/integration/entitlement-setup.mjs <lane> <fixture-directory> <pinned-reserve-checkout>`. Its stdout contains ephemeral local credentials. Capture this as private JSON. Pass the JSON over stdin to `python -I -B tests/integration/commercial-entitlements.py <lane> prepare`. Save the returned payment observations. This phase creates real synthetic invoices, signed simulator evidence, and a reviewed partial allocation.
+4. After installation, run the accepted billing, order, finance, payment and Account regressions. Add the prepare result under the key `observations` in the private JSON and pass the combined object over stdin to `python -I -B tests/integration/commercial-entitlements.py <lane> exercise`. Each output line is a credentials-free JSON receipt. The test installs three temporary local RPCs, exercises real delegated and direct sessions, observes database lock dependencies and restores into a new database.
+5. Remove the three fixture RPCs from the disposable lane, run `tests/integration/commercial-entitlement-check.sql` and the prior commercial checks, then run the local security advisor. Compare unrelated inventories before and after project-specific teardown. Remove ephemeral credentials, provider stores and dumps.
+
+The logical restore assumes the cluster roles already exist and excludes publications and subscriptions. Policy windows and adverse-event handling are synthetic. Production enrolment, approvals, subscriptions and product integration require separate decisions.
+
+The targeted replay runs after the original exercise and before removing the fixture RPCs. Pass the private seed to `paid-recovery-setup.mjs` using the same lane arguments as the original setup. Merge its synthetic documents and price IDs into the private seed, then pipe it to `python -I -B tests/integration/commercial-paid-recovery.py <lane>`. The full restore replays the original mixed and withheld consumption receipts and separate reviewed decisions.

@@ -1,0 +1,505 @@
+{
+  "lane": "clean",
+  "initial_ledger": 0,
+  "final_ledger": 23,
+  "all_22_previous_hashes_match": true,
+  "previous_commercial_groups": 37,
+  "C23_R01_waits": 22,
+  "C23_R01_unsupported_denials": 18,
+  "payment_waits": 12,
+  "payment_unsupported_denials": 9,
+  "auth": "direct owner/manager; unrelated, revoked, Reserve and Performance delegated rejected",
+  "journal": {
+    "debit": 1744100,
+    "credit": 1744100,
+    "postings": 88,
+    "entries": 44
+  },
+  "payment": {
+    "fee": 1550,
+    "gross": 810700,
+    "refund": 20000,
+    "dispute": 1000,
+    "allocated": 350000,
+    "exceptions": 13,
+    "settlement": 48450,
+    "journal_mismatches": 0,
+    "reviewed_allocation": 700,
+    "unapplied_at_capture": 460700
+  },
+  "illustrative_collection": {
+    "fee": 1550,
+    "gross": 50000,
+    "refund": 0,
+    "dispute": 0,
+    "allocated": 50000,
+    "exceptions": 0,
+    "settlement": 48450,
+    "journal_mismatches": 0,
+    "reviewed_allocation": 0,
+    "unapplied_at_capture": 0
+  },
+  "complete_statement": {
+    "matched": 3
+  },
+  "imperfect_statement": {
+    "matched": 20,
+    "mismatch": 1,
+    "missing_book": 2,
+    "missing_statement": 1
+  },
+  "altered_statement": {
+    "matched": 19,
+    "duplicate": 2,
+    "missing_book": 2,
+    "missing_statement": 2
+  },
+  "recovery": {
+    "tables": 53,
+    "ledger": 23,
+    "all_equal": true,
+    "receipt": {
+      "event": "f8f96876-766c-44d2-b59d-4bab60785dfa",
+      "status": "allocated",
+      "journal": "dcf6e335-b04d-4396-b196-f5d10121c552"
+    },
+    "totals": {
+      "fee": 1550,
+      "gross": 810700,
+      "refund": 20000,
+      "dispute": 1000,
+      "allocated": 350000,
+      "exceptions": 13,
+      "settlement": 48450,
+      "journal_mismatches": 0,
+      "reviewed_allocation": 700,
+      "unapplied_at_capture": 460700
+    },
+    "content_digest": "1cddd4060c5a1fd5a1e20b4f7f00e0ca58612e42bd5fa65d08444700f8917d03"
+  },
+  "previous_order_receipts": 5,
+  "previous_finance_documents": 2,
+  "previous_invoice_receipt_recovered": true,
+  "allocation_outcome": {
+    "book": "6ae5bcfb-8b32-423d-b6d1-6d2915436909",
+    "type": "unapplied_allocated",
+    "event": "7c16b7da-ef2d-4065-a9f1-7c60c6b8b5fe",
+    "order": "a9174b07-c062-4ec8-bca0-1565db00d822",
+    "payer": "348bfe0e-8f11-44f1-b732-c69f46872489",
+    "amount": 700,
+    "invoice": "9fde30b8-dd5d-4d21-a118-3375f178ff60",
+    "journal": "91f523da-44c0-4c1b-b3e4-ca2b23f4d6b2",
+    "currency": "ZAR",
+    "customer": "3047aaf5-11a2-4705-812a-afd0878a0920",
+    "economic": "4e9e9009-1480-4304-b6c1-5fc49d6592d1",
+    "merchant": "cc9e513c-fdf3-4508-80fb-26d76850cadc",
+    "environment": "local_simulator",
+    "instruction": "2dd9c02f-463b-4a3a-9903-42be6beb70a8",
+    "reclassification": "2a3ea2cd-c344-4dee-9eff-0c4abd521d9b"
+  },
+  "in_flight_recovery": {
+    "reference": "49498621-6216-4ac5-a216-c0e3cf9a2f49",
+    "provider_requests": 1,
+    "financial_effects": 1,
+    "acknowledged": true,
+    "debit": 1793100,
+    "credit": 1793100,
+    "entries": 45,
+    "postings": 90
+  },
+  "old_statement": {
+    "exceptions": {
+      "matched": 17,
+      "mismatch": 2,
+      "duplicate": 2,
+      "missing_journal": 1,
+      "missing_statement": 1
+    },
+    "exact": {
+      "matched": 21
+    }
+  },
+  "postgres": "17.11",
+  "gotrue": "public.ecr.aws/supabase/gotrue:v2.198.0",
+  "postgrest": "PostgREST 16.5",
+  "supabase_cli": "2.122.0",
+  "entitlement": {
+    "partial_reviewed": {
+      "job": "e782a6d0-2a3b-4b5a-93e2-ec0404fcc9d4",
+      "event": "cb582513-b79a-4bd0-a5c1-c31fbdc696c5",
+      "grants": [],
+      "invoice": "60963f1d-5947-4740-8c36-860d97588892",
+      "decision": "insufficient_coverage",
+      "adjustments": [],
+      "coverage_minor": 20000
+    },
+    "concurrent_direct_capture": {
+      "blocker": 5698,
+      "waiter": 5706,
+      "snapshots": [
+        "11736:11736:",
+        "11736:11736:"
+      ],
+      "receipt": {
+        "job": "01d2575e-6752-484f-a776-36a1ab1aa248",
+        "event": "7b806abd-ac7e-4e0d-9376-c6e291bf5c63",
+        "grants": [
+          "730fe90a-3f86-4db3-bfc7-12e8ff033c82"
+        ],
+        "invoice": "de8c0d83-02f2-4b4e-af28-8113e5a5dd5f",
+        "decision": "activated",
+        "adjustments": [],
+        "coverage_minor": 50000
+      }
+    },
+    "economic_replay_and_mismatch": {
+      "delivery": "a5e71da4-db2e-4a75-a02c-3e6288b4876a",
+      "original_job": "01d2575e-6752-484f-a776-36a1ab1aa248",
+      "wrong_currency": "quarantined",
+      "wrong_payer": "unapplied"
+    },
+    "fully_reviewed": {
+      "job": "7289d2af-910b-4f81-a898-149d4f8643e6",
+      "event": "45492c9b-987e-4a36-984d-ab0f0c945585",
+      "grants": [
+        "4a85e131-2a98-46d8-ba42-4d37d9308c59"
+      ],
+      "invoice": "60963f1d-5947-4740-8c36-860d97588892",
+      "decision": "activated",
+      "adjustments": [],
+      "coverage_minor": 50000
+    },
+    "rollback_and_personal": {
+      "job": "aa0390d0-970e-4700-b3b4-46e0c6ee1ed3",
+      "event": "f7503b19-94af-4d0b-983d-dc07b01a1d89",
+      "grants": [
+        "9f2647cd-dc2c-49a2-8fd9-6e64ffda7fba"
+      ],
+      "invoice": "d61b2519-f40d-43ef-abe6-bdd86182d045",
+      "decision": "activated",
+      "adjustments": [],
+      "coverage_minor": 50000
+    },
+    "expiry_vs_adapter": {
+      "snapshot": "11780:11780:",
+      "blocker": 5698,
+      "waiter": 5733,
+      "receipt": {
+        "decision": "5e6f2341-ed8b-4bf9-a275-277a6adc4e63",
+        "product": "reserve",
+        "capability": "workspace",
+        "target": "082a83e9-c9ec-41ab-8d45-8cad8507338c",
+        "status": "DENIED"
+      }
+    },
+    "revoke_vs_adapter": {
+      "snapshot": "11802:11802:",
+      "blocker": 5713,
+      "waiter": 5733,
+      "receipt": {
+        "decision": "9da971b1-79be-4c4c-b1ec-ba2be9873862",
+        "product": "performance",
+        "capability": "workspace",
+        "target": "2a24f213-51a1-44e8-9e0a-68e1c6e9eadf",
+        "status": "DENIED"
+      }
+    },
+    "entitlement_fixture_journal": {
+      "debit": 625100,
+      "credit": 625100,
+      "entries": 20,
+      "postings": 40
+    },
+    "immutable_lineage": [
+      {
+        "line": null,
+        "basis": "complimentary",
+        "grant": "0392d5cb-ed5f-4e1c-9864-9c0955fdd4ab",
+        "order": null,
+        "scope": {
+          "payer": "23288de6-ebcc-4a33-a6df-ef6a3664e340",
+          "subject": "environment",
+          "customer": "15fe74d7-f948-4ee6-9608-3bb131aad0f6",
+          "beneficiary": "dbc6e169-95cf-4da7-8121-f4d5c5dd7e49",
+          "organisation": "4bb0f926-59f1-467b-b603-b9700d28ebd7",
+          "verification": "8b30f444-a7f5-42a0-973f-7d6a258a5bf6",
+          "performance_org": "ff2cf8b0-0ec7-4e82-b6eb-9ce61abb9239",
+          "reserve_business": null
+        },
+        "policy": "b5d242be-4371-4a2c-a43e-bb88eec4fd65",
+        "invoice": null,
+        "product": "performance",
+        "sources": null,
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:32.817106+00\",\"2026-11-30 12:36:32.817107+00\")",
+        "capability": "workspace",
+        "instruction": "d6564ad8-7745-449f-9adb-f18e58431717"
+      },
+      {
+        "line": null,
+        "basis": "manual",
+        "grant": "09ea8763-22ac-41d9-bb59-2a46e5ea48dd",
+        "order": null,
+        "scope": {
+          "payer": "39871307-0bdb-4780-a0ab-18aa7c31ae77",
+          "subject": "self",
+          "customer": "ebab0515-2d82-4fac-86b3-29892c81872b",
+          "beneficiary": "ebab0515-2d82-4fac-86b3-29892c81872b",
+          "organisation": null,
+          "verification": null,
+          "performance_org": null,
+          "reserve_business": null
+        },
+        "policy": "7f15b127-c6a5-451a-a010-ae72a87ae9ee",
+        "invoice": null,
+        "product": "synthetic_fixture",
+        "sources": null,
+        "version": 1,
+        "validity": "[\"2026-11-29 13:36:28.25361+00\",\"2026-11-30 12:36:28.253611+00\")",
+        "capability": "personal_demo",
+        "instruction": "9c5d84ef-ce7f-46e9-a806-02b629c1c401"
+      },
+      {
+        "line": null,
+        "basis": "pilot",
+        "grant": "17392a22-e316-46e3-9ac3-051a551e45bb",
+        "order": null,
+        "scope": {
+          "payer": "23288de6-ebcc-4a33-a6df-ef6a3664e340",
+          "subject": "environment",
+          "customer": "15fe74d7-f948-4ee6-9608-3bb131aad0f6",
+          "beneficiary": "a5bb7ccf-8e4d-4f2a-a76f-4e11e92d3077",
+          "organisation": "4bb0f926-59f1-467b-b603-b9700d28ebd7",
+          "verification": "a9a4d2ca-2797-4d77-8159-6e5c14b81e93",
+          "performance_org": null,
+          "reserve_business": "082a83e9-c9ec-41ab-8d45-8cad8507338c"
+        },
+        "policy": "0ca66d2d-5454-4ccf-9c29-0c6863bc9e73",
+        "invoice": null,
+        "product": "reserve",
+        "sources": null,
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:28.312887+00\",\"2026-11-29 12:36:32.312888+00\")",
+        "capability": "workspace",
+        "instruction": "390f2bee-285b-41f4-a0fe-99ec3cc322fa"
+      },
+      {
+        "line": 1,
+        "basis": "paid",
+        "grant": "4a85e131-2a98-46d8-ba42-4d37d9308c59",
+        "order": "77beff17-61bb-418b-8260-56e6296702a2",
+        "scope": {
+          "payer": "cc17c192-5528-442e-8059-0b1dcdf14085",
+          "subject": "environment",
+          "customer": "ee09846d-03f2-4f0e-bc11-0527f14098dc",
+          "beneficiary": "e939492f-8545-4172-9298-278296364277",
+          "organisation": "808f8081-4e87-4d2c-b1bc-515b374e3cb8",
+          "verification": "9d1eca14-1ade-4a9a-a91e-7946a05f31bc",
+          "performance_org": "2a24f213-51a1-44e8-9e0a-68e1c6e9eadf",
+          "reserve_business": null
+        },
+        "policy": "01d83eb9-e976-4408-9887-6cb0a1227d71",
+        "invoice": "60963f1d-5947-4740-8c36-860d97588892",
+        "product": "performance",
+        "sources": [
+          {
+            "job": "7289d2af-910b-4f81-a898-149d4f8643e6",
+            "event": "45492c9b-987e-4a36-984d-ab0f0c945585",
+            "amount": 30000,
+            "invoice": "60963f1d-5947-4740-8c36-860d97588892",
+            "journal": "f899da9a-ce6a-4956-9c1a-0cc84d90797a",
+            "economic": "aaaf3f0e-2753-4277-9d0f-721b9a003a7f",
+            "merchant": "4628283e-0d63-4584-a9e9-f77fa68557af",
+            "allocation_instruction": "d30567f7-a89b-4d6c-b75b-16e1e4f02ada"
+          },
+          {
+            "job": "e782a6d0-2a3b-4b5a-93e2-ec0404fcc9d4",
+            "event": "cb582513-b79a-4bd0-a5c1-c31fbdc696c5",
+            "amount": 20000,
+            "invoice": "60963f1d-5947-4740-8c36-860d97588892",
+            "journal": "cafc62d1-45d4-4ff7-b6fe-6d7b587069fc",
+            "economic": "86302be5-1a5e-4d03-b193-d66d6c81a867",
+            "merchant": "4628283e-0d63-4584-a9e9-f77fa68557af",
+            "allocation_instruction": "64f67a9d-07f9-4f6f-9cdc-2e74ff26a1eb"
+          }
+        ],
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:24.478148+00\",\"2026-11-30 12:36:24.478149+00\")",
+        "capability": "workspace",
+        "instruction": null
+      },
+      {
+        "line": 1,
+        "basis": "paid",
+        "grant": "730fe90a-3f86-4db3-bfc7-12e8ff033c82",
+        "order": "40a4e57d-1f4f-4a2a-a595-b3ea96990c81",
+        "scope": {
+          "payer": "23288de6-ebcc-4a33-a6df-ef6a3664e340",
+          "subject": "environment",
+          "customer": "15fe74d7-f948-4ee6-9608-3bb131aad0f6",
+          "beneficiary": "dbc6e169-95cf-4da7-8121-f4d5c5dd7e49",
+          "organisation": "4bb0f926-59f1-467b-b603-b9700d28ebd7",
+          "verification": "8b30f444-a7f5-42a0-973f-7d6a258a5bf6",
+          "performance_org": "ff2cf8b0-0ec7-4e82-b6eb-9ce61abb9239",
+          "reserve_business": null
+        },
+        "policy": "01d83eb9-e976-4408-9887-6cb0a1227d71",
+        "invoice": "de8c0d83-02f2-4b4e-af28-8113e5a5dd5f",
+        "product": "performance",
+        "sources": [
+          {
+            "job": "01d2575e-6752-484f-a776-36a1ab1aa248",
+            "event": "7b806abd-ac7e-4e0d-9376-c6e291bf5c63",
+            "amount": 50000,
+            "invoice": "de8c0d83-02f2-4b4e-af28-8113e5a5dd5f",
+            "journal": "6432e823-0a3f-4e41-9cfb-f4a9b423ec3f",
+            "economic": "020bd7cf-ebee-4cee-8922-0453843d0e88",
+            "merchant": "4628283e-0d63-4584-a9e9-f77fa68557af",
+            "allocation_instruction": null
+          }
+        ],
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:24.478148+00\",\"2026-11-30 12:36:24.478149+00\")",
+        "capability": "workspace",
+        "instruction": null
+      },
+      {
+        "line": 1,
+        "basis": "paid",
+        "grant": "9f2647cd-dc2c-49a2-8fd9-6e64ffda7fba",
+        "order": "712a58ae-7be3-4dd1-8e4a-e9a68308b4bc",
+        "scope": {
+          "payer": "39871307-0bdb-4780-a0ab-18aa7c31ae77",
+          "subject": "self",
+          "customer": "ebab0515-2d82-4fac-86b3-29892c81872b",
+          "beneficiary": "ebab0515-2d82-4fac-86b3-29892c81872b",
+          "organisation": null,
+          "verification": null,
+          "performance_org": null,
+          "reserve_business": null
+        },
+        "policy": "8dc903eb-7885-4544-a253-f00eeb89e9f8",
+        "invoice": "d61b2519-f40d-43ef-abe6-bdd86182d045",
+        "product": "synthetic_fixture",
+        "sources": [
+          {
+            "job": "aa0390d0-970e-4700-b3b4-46e0c6ee1ed3",
+            "event": "f7503b19-94af-4d0b-983d-dc07b01a1d89",
+            "amount": 50000,
+            "invoice": "d61b2519-f40d-43ef-abe6-bdd86182d045",
+            "journal": "61143579-d083-4851-87dc-86aa3dbaed6d",
+            "economic": "0392f85c-b07b-4085-ba7c-fe09704a98ed",
+            "merchant": "4628283e-0d63-4584-a9e9-f77fa68557af",
+            "allocation_instruction": null
+          }
+        ],
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:24.481986+00\",\"2026-11-30 12:36:24.481987+00\")",
+        "capability": "personal_demo",
+        "instruction": null
+      },
+      {
+        "line": null,
+        "basis": "complimentary",
+        "grant": "b128508d-badc-4c2d-88e6-ddbf12e4924c",
+        "order": null,
+        "scope": {
+          "payer": "23288de6-ebcc-4a33-a6df-ef6a3664e340",
+          "subject": "environment",
+          "customer": "15fe74d7-f948-4ee6-9608-3bb131aad0f6",
+          "beneficiary": "a5bb7ccf-8e4d-4f2a-a76f-4e11e92d3077",
+          "organisation": "4bb0f926-59f1-467b-b603-b9700d28ebd7",
+          "verification": "a9a4d2ca-2797-4d77-8159-6e5c14b81e93",
+          "performance_org": null,
+          "reserve_business": "082a83e9-c9ec-41ab-8d45-8cad8507338c"
+        },
+        "policy": "a3f82156-9232-4249-8f0b-2b22099fa7d1",
+        "invoice": null,
+        "product": "reserve",
+        "sources": null,
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:32.369899+00\",\"2026-11-30 12:36:32.369899+00\")",
+        "capability": "workspace",
+        "instruction": "a89fda89-bb94-426b-b201-b1e704bc25b3"
+      },
+      {
+        "line": null,
+        "basis": "manual",
+        "grant": "c1f917df-a6ed-4d65-9f55-5ec5025bd46c",
+        "order": null,
+        "scope": {
+          "payer": "23288de6-ebcc-4a33-a6df-ef6a3664e340",
+          "subject": "environment",
+          "customer": "15fe74d7-f948-4ee6-9608-3bb131aad0f6",
+          "beneficiary": "a5bb7ccf-8e4d-4f2a-a76f-4e11e92d3077",
+          "organisation": "4bb0f926-59f1-467b-b603-b9700d28ebd7",
+          "verification": "a9a4d2ca-2797-4d77-8159-6e5c14b81e93",
+          "performance_org": null,
+          "reserve_business": "082a83e9-c9ec-41ab-8d45-8cad8507338c"
+        },
+        "policy": "22fc34c6-c5a4-4dea-b54d-932ffdba5071",
+        "invoice": null,
+        "product": "reserve",
+        "sources": null,
+        "version": 1,
+        "validity": "[\"2026-11-29 11:36:32.403237+00\",\"2026-11-30 12:36:32.403238+00\")",
+        "capability": "workspace",
+        "instruction": "f8902487-7d9a-4ef9-8117-233128935721"
+      }
+    ],
+    "financial_review": {
+      "credit": {
+        "book": "d93a0aac-9307-4a45-b5f6-7605c35339aa",
+        "kind": "credit",
+        "entry": "d7e6d17d-1878-40d9-b7f8-9a8ddbf5df8b",
+        "document": "cf16878f-d991-4e89-9f44-edc4f2a328cc",
+        "evidence": "a492cb3b-4263-4bc6-b84d-0c6b50d7c795",
+        "amount_minor": 10000
+      },
+      "refund": {
+        "event": "be94be3b-b927-470a-a8af-ceca61904366",
+        "status": "refund",
+        "journal": "eef351db-b949-457a-968b-413c1486b289"
+      },
+      "dispute": {
+        "event": "53759171-fa39-432d-a019-7f07610bf97b",
+        "status": "dispute",
+        "journal": "8a4bfd3b-363b-4e8d-b6a3-e1034d78713e"
+      },
+      "reconciliation": {
+        "fee": 1550,
+        "gross": 150100,
+        "refund": 10000,
+        "dispute": 5000,
+        "allocated": 100000,
+        "exceptions": 4,
+        "settlement": 98450,
+        "journal_mismatches": 0,
+        "reviewed_allocation": 50000,
+        "unapplied_at_capture": 50100
+      }
+    },
+    "unchanged_operational_tables": {
+      "performance.organization_users": "60d228f008ee5181c83d0926c013ccd4",
+      "performance.role_assignments": "186b6d6e4946b41485a159366fc9d24c",
+      "public.entitlements": "e6c497bdc68a17db037f2633674df4ac",
+      "veni_account_entitlements.reserve_publish_grants": "d41d8cd98f00b204e9800998ecf8427e",
+      "reserve.memberships": "4cce886e6259bf754b883fe140696783",
+      "reserve.membership_roles": "c46e2f35b3c1189c0d176dbb14803e54"
+    },
+    "logical_restore": {
+      "tables": 61,
+      "ledger": 23,
+      "replayed": 3,
+      "sha256": "28cdc6b0f19d8449a728cf8d8f2064c7a5de2fcaf193a1673df29652c6c9711f"
+    },
+    "complete": {
+      "grants_receipts_contributions": [
+        8,
+        12,
+        4
+      ],
+      "decisions": 40
+    }
+  }
+}

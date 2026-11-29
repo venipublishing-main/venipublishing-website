@@ -1,0 +1,8 @@
+PASS nine private RLS relations and immutable triggers, three authenticated-only RPCs, executor privileges and full order reconciliation
+PASS private ACLs, RLS, financial authority, immutable source scope, legal-entity/book/currency conservation, document totals, serials, exception classifications and detached financial identity
+PASS per-order allocation, book cash, source-linked compensation and cross-family key uniqueness
+PASS payment RLS, restricted grants, merchant/intent scope, gross conservation, refund headroom and outbox completeness
+PASS verifier membership and private transfer/recovery execution denied across client roles
+PASS unchanged private billing ACLs across four client roles, no client/executor membership, nine explicit public RPCs.
+PASS independent verifier limited to attestation fields; both accepted outcomes signed in by the exact recipients
+PASS nine denied mutations of posted history

@@ -990,9 +990,15 @@ def run(lane, seed):
         rw = session(restore, "c24_worker_fixture")
         ri = session(restore, "c24_ingress_fixture")
         restored = Database(merchant, rw.query, ri.query)
+        expected_ledger = (
+            "23"
+            if admin.query("select to_regnamespace('veni_entitlement') is not null")
+            == "t"
+            else "22"
+        )
         assert (
             ra.query("select count(*) from supabase_migrations.schema_migrations")
-            == "22"
+            == expected_ledger
             and fingerprints(ra) == frozen
         )
         version_names = "select version||'_'||name from supabase_migrations.schema_migrations order by version"
@@ -1061,7 +1067,7 @@ def run(lane, seed):
             json.dumps(
                 dict(
                     tables=len(frozen),
-                    ledger=22,
+                    ledger=int(expected_ledger),
                     all_equal=True,
                     receipt=original,
                     totals=summary,

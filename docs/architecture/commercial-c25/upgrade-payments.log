@@ -1,0 +1,33 @@
+PASS forged, malformed, mismatched environment/merchant and extra fields rejected; digest-only quarantine
+PASS durable initiation, timeout, restart and authoritative lookup; duplicate deliveries/economic captures and out-of-order status
+EXACT_STATEMENT {"matched": 3}
+GROSS {"fee": 1550, "gross": 50000, "refund": 0, "dispute": 0, "allocated": 50000, "exceptions": 0, "settlement": 48450, "journal_mismatches": 0, "reviewed_allocation": 0, "unapplied_at_capture": 0}
+WAIT {"case": "two R150 refund reservations on R200 payable", "lock": "advisory", "holder": 6517, "waiter": 6538, "snapshots": ["8040:8040:", "8040:8040:"], "result": "P0001"}
+PASS separate credit, reservations, ambiguous retention, proven decline release, partial refunds and source-linked dispute
+WAIT {"case": "credit reduces headroom before first dispatch claim", "lock": "advisory", "holder": 6531, "waiter": 6517, "snapshots": ["8066:8066:", "8066:8066:"], "result": "00000"}
+WAIT {"case": "cancel wins before cached job claims dispatch", "lock": "advisory", "holder": 6545, "waiter": 6517, "snapshots": ["8068:8068:", "8068:8068:"], "result": "00000"}
+WAIT {"case": "dispatch claim wins before cancellation", "lock": "advisory", "holder": 6517, "waiter": 6545, "snapshots": ["8070:8070:", "8070:8070:"], "result": "00000"}
+PASS R02 expiry and credit stop stale jobs; cancellation order proven; authorised late cash held; definitive decline proof and contradictory signed cash retained
+WAIT {"case": "one reviewed instruction consumed by two workers", "lock": "advisory", "holder": 6517, "waiter": 6538, "snapshots": ["8105:8105:", "8105:8105:"], "result": "00000"}
+REVIEW_EVIDENCE {"payload": {"case": "synthetic bank payer identification", "source_economic": "d11532dc-fab6-474a-8ad0-c42f868abb20", "source_event": "14fe75c3-7a7d-4e37-8ef4-4e059a842b84", "original_payer": null, "verified_payer": "f2383778-6a75-4498-8d80-7e1b6f03a2c4", "customer": "4d10fb69-9b47-4a47-90fc-0e13c76e44c2", "invoice": "21ad6ecc-1f38-4e80-94b1-81bb9be1bcb9", "merchant": "98b93bfe-84e1-4eb3-8805-52b72ad685f4", "book": "d889cca7-6f75-48e9-8d66-821f5bb4671b", "environment": "local_simulator", "currency": "ZAR", "minor_units": 700}, "sha256": "0589482defc6dd1e865f7b04d05b2a0f6c077e3b1be04ef2bbe3bcdebbe680e9"}
+ALLOCATION {"book": "d889cca7-6f75-48e9-8d66-821f5bb4671b", "type": "unapplied_allocated", "event": "14fe75c3-7a7d-4e37-8ef4-4e059a842b84", "order": "e765755e-3e17-4bed-be68-997c23282de2", "payer": "f2383778-6a75-4498-8d80-7e1b6f03a2c4", "amount": 700, "invoice": "21ad6ecc-1f38-4e80-94b1-81bb9be1bcb9", "journal": "c07d74d2-b852-44be-ae79-19e4dae1e758", "currency": "ZAR", "customer": "4d10fb69-9b47-4a47-90fc-0e13c76e44c2", "economic": "d11532dc-fab6-474a-8ad0-c42f868abb20", "merchant": "98b93bfe-84e1-4eb3-8805-52b72ad685f4", "environment": "local_simulator", "instruction": "3d4f85f7-5b32-4c44-9644-9cdf3427f0f4", "reclassification": "32ce7bc2-b417-4eec-90ed-1d28fac6ae17"}
+PASS R01 independent reviewer, cross-payer target, missing/forged/future and incorrect instructions denied; rollback, concurrent single-use and original receipt recovered
+PASS verified cancelled, expired, excess, wrong-payer and orphan money in suspense; separately reviewed reallocation and wrong-currency quarantine
+WAIT {"case": "two deliveries naming one capture", "lock": "advisory", "holder": 6517, "waiter": 6538, "snapshots": ["8114:8114:", "8114:8114:"], "result": "00000"}
+WAIT {"case": "credit commits before verification", "lock": "advisory", "holder": 6531, "waiter": 6517, "snapshots": ["8118:8118:", "8118:8118:"], "result": "00000"}
+WAIT {"case": "distinct captures on one outstanding invoice", "lock": "advisory", "holder": 6517, "waiter": 6538, "snapshots": ["8127:8127:", "8127:8127:"], "result": "00000"}
+WAIT {"case": "cancellation commits before capture", "lock": "advisory", "holder": 6545, "waiter": 6517, "snapshots": ["8130:8130:", "8130:8130:"], "result": "00000"}
+WAIT {"case": "identical concurrent initiation", "lock": "advisory", "holder": 6545, "waiter": 6559, "snapshots": ["8131:8131:", "8131:8131:"], "result": "00000"}
+WAIT {"case": "capture commits before cancellation", "lock": "advisory", "holder": 6517, "waiter": 6545, "snapshots": ["8133:8133:", "8133:8133:"], "result": "00000"}
+PASS transactional rollback and same inbox retry; all nine unsupported financial commands rejected
+WAIT {"case": "two workers race to submit; elected worker crashes before network", "lock": "advisory", "holder": 6517, "waiter": 6538, "snapshots": ["8155:8155:", "8155:8155:"], "result": "00000"}
+PASS worker authority revocation, stale lease recovery and repeated same-reference submission with a single provider effect
+ALTERED_STATEMENT {"matched": 19, "duplicate": 2, "missing_book": 2, "missing_statement": 2}
+FINAL {"fee": 1550, "gross": 810700, "refund": 20000, "dispute": 1000, "allocated": 350000, "exceptions": 13, "settlement": 48450, "journal_mismatches": 0, "reviewed_allocation": 700, "unapplied_at_capture": 460700}
+STATEMENT {"matched": 20, "mismatch": 1, "missing_book": 2, "missing_statement": 1}
+JOURNAL {"debit": 1744100, "credit": 1744100, "postings": 88, "entries": 44}
+PASS restored five original order receipts, two original financial document hashes and original C2.3 issue receipt
+PASS R01 restored allocation receipt is byte-equivalent with original journal and typed outcome
+RESTORE {"tables": 53, "ledger": 23, "all_equal": true, "receipt": {"event": "74dafb26-d5a7-4467-97da-b12b6c46e9e1", "status": "allocated", "journal": "10747084-b032-47a2-b006-c2ba40a05625"}, "totals": {"fee": 1550, "gross": 810700, "refund": 20000, "dispute": 1000, "allocated": 350000, "exceptions": 13, "settlement": 48450, "journal_mismatches": 0, "reviewed_allocation": 700, "unapplied_at_capture": 460700}, "content_digest": "6944581167ed75072ae531afb1c34836657e46029e69cfed48385b2d115979a7"}
+IN_FLIGHT_RESTORE {"reference": "d9645cb2-31ae-4385-8776-a93bf840c772", "provider_requests": 1, "financial_effects": 1, "acknowledged": true, "debit": 1793100, "credit": 1793100, "entries": 45, "postings": 90}
+PASS full logical restore and replay. Temporary payment databases, archives and simulated provider removed.

@@ -1,0 +1,38 @@
+✔ bootstrap preview is pinned to the expected Reserve source migration (1.0976ms)
+✔ isolates bootstrap receipt, all business relations, RPC entry points, and executor role (1.3942ms)
+✔ refuses unreviewed Website or Arcana dependencies (0.8243ms)
+✔ refuses privilege changes, missing serializable requirement and unsafe schema grants (0.445ms)
+✔ refuses ambiguous duplicated security-critical function definitions (0.2611ms)
+✔ pins exactly the three hosted Reserve M1 migration sources (3.1291ms)
+✔ retargets Reserve tenant, member and auth projection without touching auth.users (2.1441ms)
+✔ separates M1.1b internal functions and private invitation tables (0.492ms)
+✔ M1.2 must never revoke privileges from the website public schema (2.8683ms)
+✔ new public dependencies fail closed until explicitly reviewed (0.6308ms)
+✔ drift in high-impact security source markers fails closed (0.2288ms)
+✔ pins the next merged Reserve main migration, not speculative PR work (1.4529ms)
+✔ isolates settings tables, helper functions, role and public RPC names (1.8981ms)
+✔ refuses new website public dependencies (0.6111ms)
+✔ fails closed when critical role or bounded RPC definition changes (0.2665ms)
+✔ M7 exact draft SQL source is immutable and pinned (1.2525ms)
+✔ Theme entities, private revisions, RPCs and RLS executor stay Reserve-namespaced (1.3858ms)
+✔ unreviewed Website/Arcana tables and open publish commands are rejected (1.0216ms)
+✔ refuses weaker executor, missing immutable guards and malformed transaction (0.3177ms)
+✔ parses only one well-formed authorization ID and no smuggled parameters (10.5066ms)
+✔ login resume stays on the website even with an authorization request (54.9028ms)
+✔ validates client UUID, exact callback and least-privilege scopes (1.7116ms)
+✔ validates completed callback without accepting lookalikes or open redirects (0.6398ms)
+✔ inactive preview never calls Auth or shows consent (0.8198ms)
+✔ signed-out visitor returns to same-origin login preserving the request (0.4649ms)
+✔ unknown client or account mismatch never exposes approve button (0.438ms)
+✔ consent uses trusted label, renders scope text, and verifies approval redirect (0.7059ms)
+✔ denial uses skipBrowserRedirect and returns only to registered callback (0.4697ms)
+✔ malicious approval response remains blocked after consent (0.5775ms)
+✔ previously granted authorization may redirect only to allowlisted callback (1.3585ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 822.6511

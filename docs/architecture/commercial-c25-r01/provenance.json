@@ -1,0 +1,15 @@
+{
+  "reviewed_commit": "7bf8a64b7ff86efad670d038a1a2d828e11c4da9",
+  "reviewed_migration": "fb589a940d0cf803a293fd62dd3b7c14e4c108fea09855baa95ad75711bc483f",
+  "corrected_migration": "763b579b718e9bce14e6ad5b240565d56864802caf3bc85ed453db793525923a",
+  "prior_evidence_archive": "b83ef408f4748dbf61aa4b9c5d71b0b738bc3b64aa31b4507f6bdee32c1e2730",
+  "manifest_sha256": "96165a0ed1c8f8de2511c481d9c2a45cc3299a92ff60e2ed68febe3d71c92531",
+  "tested_sources": {
+    "scripts/entitlements_local/README.md": "be1ffd2283a142fb74189487d619be0d79eda5b54091d564cea60a2a0a76066d",
+    "supabase/migrations/20261129120121_commercial_entitlements.sql": "763b579b718e9bce14e6ad5b240565d56864802caf3bc85ed453db793525923a",
+    "tests/integration/commercial-entitlement-check.sql": "4a43a3ab1bfd5ab573bf0472c3cdd54ed3c23aa767c576bbd4dfc14d8a5df7eb",
+    "tests/integration/commercial-entitlements.py": "c48726820642e5bdea55d611d12cb8af5b9cc89c0bdcff53ba98c5162a27db59",
+    "tests/integration/commercial-paid-recovery.py": "48442610f40124abe36109d680a02f216c504c8769a35f3e294fc2479be6de06",
+    "tests/integration/paid-recovery-setup.mjs": "08e278a309c272197913c38bd8e79f1a4da37cbcaa98a99ad2aeec25822e32db"
+  }
+}

@@ -1,0 +1,27 @@
+Runtime Chrome 158.0.8127.37; Node v24.17.0; GoTrue v2.198.0
+PASS failed SDK leaves credentials disabled, native submit blocked, clean reload restores the handler
+PASS delayed SDK blocks native submission before any credential request
+PASS both authenticated API handlers rejected same- and cross-origin 3xx, malformed JSON and invalid payloads, provider denial/5xx, transport and timeout. Zero redirect destination requests or forwarded credentials; private errors were uncached.
+PASS entitled workspace HTTP 200 and organisation creation HTTP 201, one dispatched RPC per request
+PASS fresh browser cancellation and independently approved reconsent, entitled workspace and owner creation (delay SDK)
+PASS entitled workspace HTTP 200 and organisation creation HTTP 201, one dispatched RPC per request
+PASS fresh browser cancellation and independently approved reconsent, entitled workspace and owner creation (normal SDK)
+PASS unentitled callback HTTP 403; protected Worker HTTP 401
+PASS confidential token exchange rejected redirects without forwarding credentials
+{"gate": "reserve_grant_removed", "result": "PASS", "subject": "A"}
+{"gate": "performance_grant_and_workspace_survive", "result": "PASS", "subject": "A"}
+{"gate": "reserve_latest_refresh_400", "result": "PASS", "subject": "A"}
+{"gate": "performance_grant_removed", "result": "PASS", "subject": "A"}
+{"gate": "performance_latest_refresh_400", "result": "PASS", "subject": "A"}
+{"gate": "worker_denies_401", "result": "PASS", "subject": "A"}
+{"gate": "performance_grant_removed", "result": "PASS", "subject": "B"}
+{"gate": "performance_latest_refresh_400", "result": "PASS", "subject": "B"}
+{"gate": "worker_denies_401", "result": "PASS", "subject": "B"}
+{"gate": "reserve_grant_and_refresh_survive", "result": "PASS", "subject": "B"}
+{"gate": "reserve_grant_removed", "result": "PASS", "subject": "B"}
+{"gate": "reserve_latest_refresh_400", "result": "PASS", "subject": "B"}
+PASS two-organisation visibility, cross-product denials, both card revocation directions, real Performance rotation and rejection after revocation, Website refresh, Reserve and Arcana continuity
+{"gate": "website_arcana_continuity", "result": "PASS", "subject": "all"}
+PASS local fixture cleanup verified
+{"gate": "temporary_sessions_closed", "result": "PASS", "subject": "all"}
+PASS all individual assertions, final acknowledgement, EOF, drained output and child exit 0
