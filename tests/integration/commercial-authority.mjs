@@ -9,11 +9,16 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const [fixturePath, reservePath, lane, milestone = 'c21'] = process.argv.slice(2);
 assert.ok(['upgrade', 'clean'].includes(lane));
 const fixture = resolve(fixturePath);
-assert.ok(['c21', 'c22'].includes(milestone));
-const orders = milestone === 'c22';
-const finalEntries = orders ? 20 : 19;
-const project = (orders ? 'veni_c22r_' : 'veni_c21r_') + lane;
-const ports = orders ? { upgrade: 58721, clean: 58821 } : { upgrade: 58321, clean: 58421 };
+assert.ok(['c21', 'c22', 'c23'].includes(milestone));
+const finance = milestone === 'c23';
+const orders = finance || milestone === 'c22';
+const finalEntries = finance ? 21 : orders ? 20 : 19;
+const project = (finance ? 'veni_c23_' : orders ? 'veni_c22r_' : 'veni_c21r_') + lane;
+const ports = finance
+  ? { upgrade: 58921, clean: 59021 }
+  : orders
+    ? { upgrade: 58721, clean: 58821 }
+    : { upgrade: 58321, clean: 58421 };
 const origin = 'http://127.0.0.1:' + ports[lane];
 const config = readFileSync(join(fixture, 'supabase/config.toml'), 'utf8');
 assert.ok(config.split(/\r?\n/).includes('project_id = "' + project + '"'));
@@ -292,15 +297,19 @@ const billingState = () =>
   );
 const originalState = billingState();
 const originalEvents = db('select count(*) from veni_billing.authority_event');
-if (lane === 'upgrade') {
+function applyMigration(name) {
   copyFileSync(
-    fileURLToPath(new URL('../../supabase/migrations/' + filename, import.meta.url)),
-    join(fixture, 'supabase/migrations', filename),
+    fileURLToPath(new URL('../../supabase/migrations/' + name, import.meta.url)),
+    join(fixture, 'supabase/migrations', name),
     constants.COPYFILE_EXCL,
   );
   cli('migration', 'up', '--local');
 }
-assert.equal(db('select count(*) from supabase_migrations.schema_migrations'), String(finalEntries));
+if (lane === 'upgrade' && !finance) applyMigration(filename);
+assert.equal(
+  db('select count(*) from supabase_migrations.schema_migrations'),
+  String(finance && lane === 'upgrade' ? 20 : finalEntries),
+);
 assert.ok(
   held.split(/\s+/).every((id) => db('select count(*) from auth.sessions where id=' + literal(id)) === '1'),
 );
@@ -508,6 +517,7 @@ assert.equal((await list(viewer, A.account)).length, 0);
 pass('07 revoked viewer denied using the same live token; unrevoked viewer was read-only');
 owner.party = uuid(db('select owner_id from veni_billing.account where id=' + literal(A.account)));
 let orderChecks;
+let financeChecks;
 if (orders) {
   const { checkOrders } = await import('./commercial-orders.mjs');
   orderChecks = await checkOrders({
@@ -534,6 +544,29 @@ if (orders) {
     performanceToken,
     literal,
   });
+  if (finance) {
+    const { checkFinance } = await import('./commercial-finance.mjs');
+    financeChecks = await checkFinance({
+      project,
+      db,
+      rpc,
+      ok,
+      pass,
+      owner,
+      bursar,
+      other,
+      coach,
+      A,
+      envRow,
+      personal,
+      supplier,
+      reserveToken,
+      performanceToken,
+      literal,
+      upgrade:
+        lane === 'upgrade' ? () => applyMigration('20261128131026_commercial_financial_journal.sql') : null,
+    });
+  }
   // Start the independent transfer checks with genuine fresh consent sessions after the order races.
   await owner.signInAgain();
   await replacement.signInAgain();
@@ -857,5 +890,6 @@ assert.equal(
 );
 await denied(await rpc('commercial_accounts', { p_account: A.account }, other.token));
 if (orders) await orderChecks.afterDeletionAndLogout();
+if (finance) await financeChecks.afterDeletion();
 pass('revoked direct session refused with its original, unexpired access token');
 pass('private tables under RLS and no client schema access, table ACLs or recovery execution');

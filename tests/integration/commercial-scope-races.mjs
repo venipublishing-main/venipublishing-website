@@ -68,7 +68,7 @@ export async function checkAssociationRaces({
   pass,
   otherToken,
 }) {
-  assert.ok(['veni_c22r_upgrade', 'veni_c22r_clean'].includes(project));
+  assert.ok(['veni_c22r_upgrade', 'veni_c22r_clean', 'veni_c23_upgrade', 'veni_c23_clean'].includes(project));
   const customer = (account) => db('select customer_id from veni_billing.account where id=' + q(account));
   const proof = db('select verification from veni_billing.environment where id=' + q(envRow));
   assert.deepEqual(first.lines[0].scope, {
