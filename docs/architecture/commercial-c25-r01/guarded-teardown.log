@@ -1,0 +1,4 @@
+{"project": "veni_c23_clean", "phase": "before", "unrelated_changes": {"containers": {"added": [], "removed": []}, "volumes": {"added": [], "removed": []}, "networks": {"added": [], "removed": []}}}
+{"project": "veni_c23_clean", "phase": "after", "unrelated_changes": {"containers": {"added": [], "removed": []}, "volumes": {"added": [], "removed": []}, "networks": {"added": [], "removed": []}}}
+{"project": "veni_c23_upgrade", "phase": "before", "unrelated_changes": {"containers": {"added": [], "removed": []}, "volumes": {"added": [], "removed": []}, "networks": {"added": [], "removed": []}}}
+{"project": "veni_c23_upgrade", "phase": "after", "unrelated_changes": {"containers": {"added": [], "removed": []}, "volumes": {"added": [], "removed": []}, "networks": {"added": [], "removed": []}}}

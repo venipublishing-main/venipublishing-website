@@ -156,8 +156,85 @@ create function veni_entitlement.adjustments(b uuid,p uuid) returns uuid[] langu
   select coalesce(array_agg(id order by id),array[]::uuid[]) from veni_finance.entry
     where book=b and purchase=p and kind in ('credit','refund','chargeback','return_unallocated')
 $$;
+-- Each delivery has an immutable line-level disposition. Only a funded delivery can anchor recovery.
+create table veni_entitlement.paid_line_outcome (
+  id uuid primary key default gen_random_uuid(),
+  book uuid not null references veni_finance.book,
+  job uuid not null references veni_entitlement.consumption(job) deferrable initially deferred,
+  invoice uuid not null references veni_finance.document,
+  purchase uuid not null, position smallint not null,
+  scope veni_orders.beneficiary_scope not null,
+  policy uuid references veni_entitlement.policy,
+  sources uuid[] not null check(cardinality(sources)>0),
+  fully_funded boolean not null, disposition text not null,
+  grant_id uuid references veni_entitlement.entitlement_grant,
+  adjustments uuid[] not null, unique(job,position),
+  foreign key(purchase,position) references veni_orders.order_line
+);
+create index paid_line_review on veni_entitlement.paid_line_outcome(book,id) where fully_funded;
+create table veni_entitlement.paid_recovery (
+  book uuid not null references veni_finance.book, operation_key uuid not null,
+  original uuid not null references veni_entitlement.paid_line_outcome,
+  reviewer name not null, proof text not null check(proof ~ '^[0-9a-f]{64}$'),
+  reason text not null check(length(btrim(reason)) between 1 and 512),
+  receipt jsonb not null, recorded_at timestamptz not null default clock_timestamp(),
+  primary key(book,operation_key)
+);
+create index paid_recovery_original on veni_entitlement.paid_recovery(original,recorded_at);
+
+-- Private to the database executor. The caller holds the book lock. Each source must still
+-- resolve through the accepted direct-capture or independently reviewed suspense path.
+create function veni_entitlement.activate_paid_line(
+  d veni_finance.document,l veni_orders.order_line,policy_id uuid,funding uuid[]
+) returns jsonb language plpgsql set search_path='' as $$
+declare
+  p veni_entitlement.policy; g veni_entitlement.entitlement_grant;
+  used_sources uuid[]; verified_total numeric; source_count integer; ar numeric;
+  adverse uuid[]; outcome text; lifecycle_state text; binding_ok boolean;
+begin
+  select * into p from veni_entitlement.policy where id=policy_id and basis='paid'
+    and (book,price,product,capability)=(d.book,l.price,l.product,l.capability);
+  select array_agg(c.event order by c.event),sum(c.amount),count(*) into used_sources,verified_total,source_count
+    from veni_entitlement.contribution c join veni_entitlement.allocated_source s on
+      (s.job,s.event,s.merchant,s.economic,s.journal,s.invoice,s.amount) =
+      (c.job,c.event,c.merchant,c.economic,c.journal,c.invoice,c.amount)
+      and s.instruction is not distinct from c.allocation_instruction
+    where c.invoice=d.id and s.book=d.book;
+  adverse:=veni_entitlement.adjustments(d.book,d.purchase);
+  select sum(t.signed_minor) into ar from veni_finance.entry j join veni_finance.posting t on t.entry=j.id
+    where j.book=d.book and j.purchase=d.purchase and t.code='receivable';
+  select * into g from veni_entitlement.entitlement_grant where (purchase,position)=(l.purchase,l.position);
+  if (d.kind,d.purchase,(l.scope).payer,(l.scope).customer) is distinct from
+      ('invoice'::text,l.purchase,d.payer,(d.customer_snapshot->>'customer')::uuid)
+    or not exists(select from veni_finance.document_line dl where dl.document=d.id and dl.position=l.position and dl.source_line=to_jsonb(l))
+    or used_sources is distinct from funding
+    or source_count<>(select count(*) from veni_entitlement.contribution c where c.invoice=d.id) then
+    outcome:='source_review';
+  elsif g.id is not null then
+    select action into lifecycle_state from veni_entitlement.lifecycle where grant_id=g.id order by revision desc limit 1;
+    outcome:=case when lifecycle_state='revoke' then 'existing_revoked' when upper(p.validity)<=clock_timestamp() then 'existing_expired'
+      when lifecycle_state='suspend' then 'existing_suspended' when cardinality(adverse)>0 then 'financial_review' else 'already_granted' end;
+  elsif cardinality(adverse)>0 then outcome:='financial_review';
+  elsif verified_total is distinct from d.total_minor::numeric or ar is distinct from 0::numeric then outcome:='insufficient_coverage';
+  elsif p.id is null then outcome:='missing_policy';
+  else
+    binding_ok:=veni_orders.lock_binding(d.payer,l.subject,l.beneficiary);
+    if upper(p.validity)<=clock_timestamp() then outcome:='expired_policy';
+    elsif lower(p.validity)>clock_timestamp() then outcome:='future_policy';
+    elsif not binding_ok or not veni_entitlement.current_scope(l.scope,l.product,l.capability) then outcome:='scope_review';
+    else
+      insert into veni_entitlement.entitlement_grant(policy,scope,invoice,purchase,position,sources)
+        values(p.id,l.scope,d.id,l.purchase,l.position,funding) returning * into g;
+      outcome:='activated';
+    end if;
+  end if;
+  return jsonb_build_object('disposition',outcome,'grant',g.id,'policy',policy_id,'sources',funding,
+    'verified_minor',verified_total,'receivable_minor',ar,'adjustments',adverse);
+end $$;
+
 create function veni_entitlement.consume(b uuid,job_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
-declare src veni_entitlement.allocated_source; d veni_finance.document; item record; grants uuid[]:='{}'; g uuid;
+declare src veni_entitlement.allocated_source; d veni_finance.document; item veni_orders.order_line;
+  grants uuid[]:='{}'; lines jsonb:='[]'; g uuid; case_id uuid; policy_id uuid; assessment jsonb;
   total numeric; funding uuid[]; reason text; receipt_value jsonb; adverse uuid[];
 begin
   perform veni_entitlement.authorize(b,'consume');
@@ -172,31 +249,61 @@ begin
     insert into veni_entitlement.contribution values(src.event,src.job,src.merchant,src.economic,src.journal,src.invoice,src.amount,src.instruction);
     select sum(amount),array_agg(event order by event) into total,funding from veni_entitlement.contribution where invoice=d.id;
     adverse:=veni_entitlement.adjustments(b,d.purchase);
-    if cardinality(adverse)>0 then reason:='financial_review';
-    elsif total<>d.total_minor or exists(select from veni_finance.posting p join veni_finance.entry j on j.id=p.entry
-      where j.book=b and j.purchase=d.purchase and p.code='receivable' group by j.purchase having sum(p.signed_minor)<>0)
-      then reason:='insufficient_coverage';
-    else
-      reason:='no_applicable_policy_or_scope';
-      for item in select l.*,p.id policy from veni_orders.order_line l
-        join veni_finance.document_line dl on dl.document=d.id and dl.position=l.position and dl.source_line=to_jsonb(l)
-        join veni_entitlement.policy p on (p.book,p.price,p.product,p.capability)=(b,l.price,l.product,l.capability)
-        where l.purchase=d.purchase and l.total_minor>0 and p.basis='paid' and upper(p.validity)>clock_timestamp()
-          and (l.scope).payer=d.payer and (l.scope).customer=(d.customer_snapshot->>'customer')::uuid order by l.position loop
-        if veni_orders.lock_binding(d.payer,item.subject,item.beneficiary)
-          and veni_entitlement.current_scope(item.scope,item.product,item.capability) then
-          insert into veni_entitlement.entitlement_grant(policy,scope,invoice,purchase,position,sources)
-            values(item.policy,item.scope,d.id,d.purchase,item.position,funding) returning id into g;
-          grants:=array_append(grants,g);
-        end if;
-      end loop;
-      if cardinality(grants)>0 then reason:='activated'; end if;
-    end if;
+    for item in select * from veni_orders.order_line where purchase=d.purchase and total_minor>0 order by position loop
+      select id into policy_id from veni_entitlement.policy where (book,price,product,capability)=(b,item.price,item.product,item.capability) and basis='paid';
+      assessment:=veni_entitlement.activate_paid_line(d,item,policy_id,funding);
+      g:=(assessment->>'grant')::uuid;
+      insert into veni_entitlement.paid_line_outcome(book,job,invoice,purchase,position,scope,policy,sources,fully_funded,disposition,grant_id,adjustments)
+        values(b,job_id,d.id,d.purchase,item.position,item.scope,policy_id,funding,total=d.total_minor,assessment->>'disposition',g,adverse)
+        returning id into case_id;
+      lines:=lines||jsonb_build_array(jsonb_build_object('case',case_id,'position',item.position)||assessment);
+      if assessment->>'disposition'='activated' then grants:=array_append(grants,g); end if;
+    end loop;
+    reason:=case when cardinality(adverse)>0 then 'financial_review' when total<>d.total_minor then 'insufficient_coverage'
+      when cardinality(grants)=jsonb_array_length(lines) and cardinality(grants)>0 then 'activated'
+      when cardinality(grants)>0 then 'partially_activated' else 'activation_review' end;
   end if;
   receipt_value:=jsonb_build_object('job',job_id,'decision',reason,'grants',grants,'invoice',src.invoice,
-    'event',src.event,'coverage_minor',total,'adjustments',adverse);
+    'event',src.event,'coverage_minor',total,'adjustments',adverse,'lines',lines);
   insert into veni_entitlement.consumption(job,receipt) values(job_id,receipt_value);
   return receipt_value;
+end $$;
+
+-- Recovery accepts only a case identity and review evidence. The original immutable line
+-- supplies the target, policy and funding; a missing policy stays unapproved for this purchase.
+create function veni_entitlement.recover_paid(b uuid,case_id uuid,k uuid,digest text,why text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare c veni_entitlement.paid_line_outcome; old veni_entitlement.paid_recovery;
+  d veni_finance.document; l veni_orders.order_line; decision jsonb;
+begin
+  perform veni_entitlement.authorize(b,'review');
+  if pg_has_role(session_user,'veni_entitlement_consumer','member') then raise insufficient_privilege; end if;
+  select * into c from veni_entitlement.paid_line_outcome where id=case_id and book=b and fully_funded;
+  if not found or exists(select from veni_entitlement.consumption x where x.job=c.job and x.actor=session_user)
+    then raise insufficient_privilege; end if;
+  select * into old from veni_entitlement.paid_recovery where book=b and operation_key=k;
+  if found then
+    if (old.original,old.reviewer,old.proof,old.reason) is distinct from (case_id,session_user,digest,why)
+      then raise exception 'recovery key conflict'; end if;
+    return old.receipt;
+  end if;
+  select * into strict d from veni_finance.document where id=c.invoice and book=b and purchase=c.purchase;
+  select * into strict l from veni_orders.order_line where purchase=c.purchase and position=c.position and scope is not distinct from c.scope;
+  decision:=veni_entitlement.activate_paid_line(d,l,c.policy,c.sources)||jsonb_build_object('case',c.id,'job',c.job,'invoice',c.invoice,
+    'order',c.purchase,'line',c.position,'scope',to_jsonb(c.scope),'operation',k,'reviewer',session_user);
+  insert into veni_entitlement.paid_recovery(book,operation_key,original,reviewer,proof,reason,receipt)
+    values(b,k,c.id,session_user,digest,why,decision);
+  return decision;
+end $$;
+
+create function veni_entitlement.review_paid_cases(b uuid,after_id uuid default null) returns setof jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+  perform veni_entitlement.authorize(b,'review');
+  return query select to_jsonb(c)||jsonb_build_object('last_review',(
+      select r.receipt from veni_entitlement.paid_recovery r where r.original=c.id order by r.recorded_at desc,r.operation_key limit 1))
+    from veni_entitlement.paid_line_outcome c where c.book=b and c.fully_funded and c.disposition<>'activated'
+      and (after_id is null or c.id>after_id) order by c.id limit 100;
 end $$;
 
 -- The payment worker may already have acknowledged delivery. Each consumer keeps its own receipts.
@@ -313,7 +420,7 @@ end $acl$;
 revoke all on all tables in schema veni_entitlement from public,anon,authenticated,service_role,performance_api,veni_entitlement_consumer,veni_entitlement_reviewer,veni_entitlement_adapter;
 revoke all on all functions in schema veni_entitlement from public,anon,authenticated,service_role,performance_api;
 grant execute on function veni_entitlement.pending(uuid),veni_entitlement.consume(uuid,uuid),veni_entitlement.apply_instruction(uuid,uuid) to veni_entitlement_consumer;
-grant execute on function veni_entitlement.change_state(uuid,uuid,integer,text,uuid,text,text),veni_entitlement.review(uuid,uuid,uuid,uuid,text,text) to veni_entitlement_reviewer;
+grant execute on function veni_entitlement.recover_paid(uuid,uuid,uuid,text,text),veni_entitlement.review_paid_cases(uuid,uuid),veni_entitlement.change_state(uuid,uuid,integer,text,uuid,text,text),veni_entitlement.review(uuid,uuid,uuid,uuid,text,text) to veni_entitlement_reviewer;
 grant execute on function veni_entitlement.decide(text,text,uuid) to veni_entitlement_adapter;
 reset role;
 grant usage on schema veni_account_session to veni_entitlement_executor;

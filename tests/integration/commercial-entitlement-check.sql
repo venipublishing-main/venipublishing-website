@@ -31,6 +31,22 @@ begin
       or has_function_privilege('service_role',f,'execute') or has_function_privilege('performance_api',f,'execute')
       then raise exception 'unexpected function grant on %',f; end if;
   end loop;
+  foreach r in array array['veni_entitlement_adapter','veni_entitlement_consumer','veni_entitlement_reviewer'] loop
+    if has_function_privilege(r,'veni_entitlement.activate_paid_line(veni_finance.document,veni_orders.order_line,uuid,uuid[])','execute')
+      or (r<>'veni_entitlement_reviewer' and has_function_privilege(r,'veni_entitlement.recover_paid(uuid,uuid,uuid,text,text)','execute'))
+      then raise exception 'unexpected paid recovery privilege for %',r; end if;
+  end loop;
+  if exists(select from veni_entitlement.contribution c join veni_finance.document d on d.id=c.invoice
+    join veni_orders.order_line l on l.purchase=d.purchase and l.total_minor>0
+    left join veni_entitlement.paid_line_outcome x on x.job=c.job and x.position=l.position
+    where x.id is null or (x.invoice,x.purchase,x.scope) is distinct from (c.invoice,d.purchase,l.scope))
+    then raise exception 'missing original positive line disposition'; end if;
+  if exists(select from veni_entitlement.paid_recovery r join veni_entitlement.paid_line_outcome x on x.id=r.original
+    left join veni_entitlement.entitlement_grant g on g.id=(r.receipt->>'grant')::uuid
+    where r.book<>x.book or r.receipt->>'disposition'='activated' and (g.id is null or g.instruction is not null or
+      (g.sources,g.scope,g.purchase,g.position,g.invoice,g.policy) is distinct from (x.sources,x.scope,x.purchase,x.position,x.invoice,x.policy)))
+    then raise exception 'reviewed activation diverged from original funding or scope'; end if;
+
   if exists(select from pg_proc where pronamespace='public'::regnamespace and proname like 'c25_demo_%')
     then raise exception 'fixture route remains installed'; end if;
 end $check$;

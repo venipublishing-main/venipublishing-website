@@ -733,7 +733,7 @@ def exercise(f):
     )
 
 
-def full_restore(f, receipts):
+def full_restore(f, receipts, reviews=()):
     def run(*args):
         return isolation.docker("exec", f.container, *args)
 
@@ -741,7 +741,7 @@ def full_restore(f, receipts):
         tables = session.query(
             "select schemaname||'.'||tablename from pg_tables where schemaname in ('veni_entitlement','veni_finance','veni_orders','veni_billing','veni_payment') order by 1"
         ).splitlines()
-        assert len(tables) == 61, len(tables)
+        assert len(tables) == 63, len(tables)
         return {
             t: session.query(
                 "select count(*)||':'||encode(sha256(convert_to(coalesce(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text),''),'UTF8')),'hex') from "
@@ -787,6 +787,12 @@ def full_restore(f, receipts):
                 )
                 == expect
             )
+        if reviews:
+            reviewer = isolation.Session(f.container, target)
+            cleanup.callback(reviewer.close)
+            reviewer.query("set session authorization c25_reviewer_fixture")
+            for sql, expected in reviews:
+                assert json.loads(reviewer.query(sql)) == expected
         assert fingerprint(admin) == original
         print(
             json.dumps(
@@ -796,6 +802,7 @@ def full_restore(f, receipts):
                         "tables": len(original),
                         "ledger": 23,
                         "replayed": len(receipts),
+                        "reviewed_replays": len(reviews),
                         "sha256": proof(json.dumps(original, sort_keys=True)),
                     },
                 }
