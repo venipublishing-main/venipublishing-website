@@ -3,7 +3,7 @@
 import http.client
 from contextlib import closing
 import json
-from uuid import UUID
+from uuid import UUID, uuid4
 
 
 class DatabaseError(Exception):
@@ -39,6 +39,7 @@ class Database:
 
     def call(self, name, *values):
         allowed = {
+            "claim_dispatch",
             "work",
             "pending",
             "ack",
@@ -66,7 +67,14 @@ class Database:
             else "select " + fn
         )
         value = (self.ingress if name == "ingest" else self.worker)(query)
-        if name in {"work", "pending", "apply_lookup", "statement", "reconcile"}:
+        if name in {
+            "work",
+            "pending",
+            "apply_lookup",
+            "statement",
+            "reconcile",
+            "claim_dispatch",
+        }:
             return json.loads(value) if isinstance(value, str) else value
         return value
 
@@ -118,28 +126,34 @@ class Worker:
             connection.close()
 
     def dispatch(self, job):
-        if job["topic"] == "payment_recorded":
-            self.consume(job["id"], job["reference"])
-        else:
-            # A missing lookup and an admitted request are prerequisites for submission.
-            # Both paths retain the original provider reference across crashes and timeouts.
-            ref = str(UUID(job["reference"]))
-            delivered = self.http("GET", "/requests/" + ref)
-            if delivered is None and job["admitted"]:
-                request = {
-                    k: job[k]
-                    for k in ("reference", "payer", "amount", "currency", "source")
-                }
-                request.update(merchant=self.db.merchant, environment="local_simulator")
-                request["kind"] = "capture" if job["topic"] == "initiate" else "refund"
-                delivered = self.http("POST", "/requests", request)
-            if delivered is not None:
-                for envelope in (
-                    delivered if isinstance(delivered, list) else [delivered]
-                ):
-                    if not self.db.ingest(envelope):
-                        raise ValueError("notification rejected")
-        self.db.call("ack", job["id"])
+        if job["topic"] in {"payment_recorded", "unapplied_allocated"}:
+            self.consume(
+                job["id"],
+                {
+                    "type": job["topic"],
+                    "reference": job["reference"],
+                    "outcome": job["outcome"],
+                },
+            )
+            self.db.call("ack", job["id"])
+            return
+        claim = self.db.call("claim_dispatch", job["id"], str(uuid4()))
+        if claim["mode"] == "done":
+            return
+        if claim["mode"] == "wait":
+            self.db.call("defer", job["id"], False)
+            return
+        ref = str(UUID(claim["reference"]))
+        delivered = self.http("GET", "/requests/" + ref)
+        if delivered is None and claim["mode"] == "submit":
+            delivered = self.http("POST", "/requests", claim["request"])
+        if delivered is None:
+            self.db.call("defer", job["id"], False)
+            return
+        for envelope in delivered if isinstance(delivered, list) else [delivered]:
+            if not self.db.ingest(envelope):
+                raise ValueError("notification rejected")
+        # Only verified terminal evidence may acknowledge an authorised submission.
 
     def drain(self):
         errors = []

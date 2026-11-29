@@ -107,6 +107,28 @@ class Simulator:
         ):
             raise ValueError("invalid local fixture")
         with closing(self.connect()) as db, db:
+            db.execute("begin immediate")
+            previous = db.execute(
+                "select payload from events where id=?", (payload["event"],)
+            ).fetchone()
+            if (
+                previous
+                and json.loads(previous[0])["status"] == "declined"
+                and encode(payload) != previous[0]
+            ):
+                raise ValueError("definitive provider decline")
+            issued = db.execute(
+                "select e.payload from requests r join events e on e.id=r.event where r.reference=?",
+                (payload["reference"],),
+            ).fetchone()
+            if issued:
+                terminal = json.loads(issued[0])
+                if (
+                    terminal["kind"] == payload["kind"]
+                    and terminal["status"] == "declined"
+                    and payload["status"] != "declined"
+                ):
+                    raise ValueError("definitive provider decline")
             db.execute(
                 "insert into events values(?,?) on conflict(id) do update set payload=excluded.payload",
                 (identifier(payload["event"]), encode(payload)),

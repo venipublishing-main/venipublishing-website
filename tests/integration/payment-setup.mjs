@@ -100,7 +100,7 @@ db(`insert into veni_billing.supplier_revision(supplier_id,effective_from,regist
 const open = async (u) =>
   ok(await rpc('commercial_open_personal', { p_supplier: supplier }, u.token), 'account');
 const account = await open(owner);
-await open(other);
+const otherAccount = await open(other);
 const party = db('select owner_id from veni_billing.account where id=' + q(account));
 const person = db('select id from veni_billing.party where login_id=' + q(other.id));
 const offer = db(
@@ -115,12 +115,24 @@ const prices = await ok(
   'prices',
 );
 const scope = prices.find((x) => x.price === price).scope_key;
+const otherPrices = await ok(
+  await rpc(
+    'commercial_available_prices',
+    { p_account: otherAccount, p_beneficiary: person },
+    other.token,
+  ),
+  'other prices',
+);
+const otherScope = otherPrices.find((x) => x.price === price).scope_key;
 const book = db(
   `insert into veni_finance.book(supplier,currency,policy) values(${q(supplier)},'ZAR','synthetic_accrual_v1') returning id`,
 );
 db(`insert into veni_finance.period(book,days) values(${q(book)},daterange(current_date,current_date+30));
 insert into veni_finance.legal_revision(supplier,valid_from,legal_name,address,verification) values(${q(supplier)},current_date,'Synthetic Seller','Local A',gen_random_uuid());
 insert into veni_finance.legal_revision(customer,valid_from,legal_name,address,verification) values(${q(party)},current_date,'Synthetic Buyer','Local B',gen_random_uuid());
+insert into veni_finance.legal_revision(customer,valid_from,legal_name,address,verification) values(${q(person)},current_date,'Second Synthetic Buyer','Local C',gen_random_uuid());
+create role c24_reviewer_fixture nologin; grant veni_payment_reviewer to c24_reviewer_fixture;
+insert into veni_finance.authority values(${q(book)},'c24_reviewer_fixture','reconcile');
 create role c24_billing_fixture nologin; grant veni_finance_operator to c24_billing_fixture;
 create role c24_worker_fixture nologin; grant veni_payment_worker to c24_worker_fixture;
 create role c24_ingress_fixture nologin; grant veni_payment_ingress to c24_ingress_fixture;
@@ -130,18 +142,26 @@ const provider = db("insert into veni_payment.provider(code) values('sim_local')
 const merchant = db(`insert into veni_payment.merchant(provider,book,environment,webhook_key,lookup_key)
  values(${q(provider)},${q(book)},'local_simulator',decode('${keys.webhook}','hex'),decode('${keys.lookup}','hex')) returning id`);
 const docs = [];
-for (let n = 0; n < 13; n++) {
+for (let n = 0; n < 16; n++) {
+  const secondPayer = n === 13;
   const order = await ok(
     await rpc(
       'commercial_place_order',
       {
-        p_account: account,
+        p_account: secondPayer ? otherAccount : account,
         p_key: randomUUID(),
         p_supplier: supplier,
         p_currency: 'ZAR',
-        p_lines: [{ price, beneficiary: party, quantity: 1, scope_key: scope }],
+        p_lines: [
+          {
+            price,
+            beneficiary: secondPayer ? person : party,
+            quantity: 1,
+            scope_key: secondPayer ? otherScope : scope,
+          },
+        ],
       },
-      owner.token,
+      secondPayer ? other.token : owner.token,
     ),
     'order',
   );
@@ -197,7 +217,8 @@ assert.equal(await ok(await initiate(one, owner.token), 'retry'), docs[0].intent
 assert.ok(!(await initiate({ ...one, p_amount: 1 }, owner.token)).ok);
 assert.ok(!(await initiate(body(1, one.p_key), owner.token)).ok);
 for (let n = 1; n < docs.length; n++)
-  if (n !== 11) docs[n].intent = await ok(await initiate(body(n, randomUUID()), owner.token), 'intent');
+  if (n !== 11 && n !== 13)
+    docs[n].intent = await ok(await initiate(body(n, randomUUID()), owner.token), 'intent');
 for (const doc of docs)
   if (doc.intent)
     doc.reference = db('select reference from veni_payment.attempt where intent=' + q(doc.intent));
@@ -212,4 +233,4 @@ assert.equal(
   ),
   'cancelled',
 );
-console.log(JSON.stringify({ account, book, merchant, docs }));
+console.log(JSON.stringify({ account, otherAccount, party, otherParty: person, book, merchant, docs }));

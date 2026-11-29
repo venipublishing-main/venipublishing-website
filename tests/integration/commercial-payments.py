@@ -123,7 +123,7 @@ def run(lane, seed):
         )
         assert (
             admin.query(f"select count(*) from veni_payment.intent where merchant={m}")
-            == "12"
+            == "14"
         )
         f = Path(temp) / "provider.sqlite"
         token = secrets.token_hex(32)
@@ -427,6 +427,140 @@ def run(lane, seed):
             "PASS separate credit, reservations, ambiguous retention, proven decline release, partial refunds and source-linked dispute"
         )
 
+        # Listing never claims a job. The commit order determines the cancellation response.
+        owner = session(role="veni_billing_executor")
+
+        def claim(job):
+            return f"select veni_payment.claim_dispatch({m},{q(job['id'])},{q(uid())})"
+
+        def cancel(idx):
+            return f"select veni_payment.cancel({q(payer)},{q(docs[idx]['intent'])})"
+
+        def cached(idx):
+            return request_job(docs[idx]["reference"])
+
+        def ack_pending(job):
+            return (
+                admin.query(
+                    f"select acknowledged_at is null from veni_payment.outbox where id={q(job['id'])}"
+                )
+                == "t"
+            )
+
+        # Verify expiry against an already listed request before any provider operation.
+        stale = cached(2)
+        admin.query(
+            f"delete from veni_finance.authority where book={b} and principal='c24_worker_fixture' and capability='fixtures'"
+        )
+        worker.query(claim(stale), error="42501", message="finance authority required")
+        admin.query(
+            f"insert into veni_finance.authority values({b},'c24_worker_fixture','fixtures')"
+        )
+        admin.query(
+            f"update veni_payment.intent set expires_at=clock_timestamp()-interval '1 second' where id={q(docs[2]['intent'])}"
+        )
+        client.dispatch(stale)
+        assert client.http(
+            "GET", "/requests/" + stale["reference"]
+        ) is None and not ack_pending(stale)
+        stale = cached(14)
+        _, result = race(
+            "credit reduces headroom before first dispatch claim",
+            billing,
+            finance("credit", 14, 1000, execute=False),
+            worker,
+            claim(stale),
+        )
+        assert json.loads(result)["mode"] == "done" and entry_receivable(14) == 49000
+        client.dispatch(stale)
+        assert client.http("GET", "/requests/" + stale["reference"]) is None
+        stale = cached(10)
+        decision_cancel, no_send = race(
+            "cancel wins before cached job claims dispatch",
+            owner,
+            cancel(10),
+            worker,
+            claim(stale),
+        )
+        assert decision_cancel == "cancelled" and json.loads(no_send)["mode"] == "done"
+        client.dispatch(stale)
+        assert client.http("GET", "/requests/" + stale["reference"]) is None
+        frozen_job = cached(3)
+        permit, requested = race(
+            "dispatch claim wins before cancellation",
+            worker,
+            claim(frozen_job),
+            owner,
+            cancel(3),
+        )
+        permit = json.loads(permit)
+        assert (
+            requested == "cancel_requested"
+            and permit["mode"] == "submit"
+            and ack_pending(frozen_job)
+        )
+        client.dispatch(frozen_job)
+        assert (
+            ack_pending(frozen_job)
+            and client.http("GET", "/requests/" + frozen_job["reference"]) is None
+        )
+        worker.query(
+            f"select veni_payment.ack({m},{q(frozen_job['id'])})",
+            error="P0001",
+            message="verified terminal",
+        )
+        proof = client.http("POST", "/requests", permit["request"])
+        late_event = json.loads(decode_signed(proof)[0])["event"]
+        assert (
+            apply(late_event)["status"] == "unapplied"
+            and not ack_pending(frozen_job)
+            and entry_receivable(3) == 50000
+        )
+        # A definitive simulated decline cannot be rewritten. Independently signed contradictory cash
+        # is deliberately injected outside that simulator contract to exercise quarantine/accounting.
+        terminal_job = cached(15)
+        sim.next_response = "declined"
+        client.dispatch(terminal_job)
+        failed_event = json.loads(
+            decode_signed(client.http("GET", "/requests/" + terminal_job["reference"]))[
+                0
+            ]
+        )["event"]
+        assert apply(failed_event)["status"] == "declined" and not ack_pending(
+            terminal_job
+        )
+        inverted = dict(sim.event(failed_event), status="confirmed")
+        try:
+            sim.record(inverted)
+        except ValueError as err:
+            assert "definitive" in str(err)
+        else:
+            raise AssertionError("simulator rewrote terminal decline")
+        try:
+            sim.record(dict(inverted, event=uid(), economic=uid()))
+        except ValueError as err:
+            assert "definitive" in str(err)
+        else:
+            raise AssertionError(
+                "simulator accepted a new success for a definitively declined submission"
+            )
+        assert api.ingest(sim.notify(failed_event)) == failed_event
+        contrary = api.call(
+            "apply_lookup", failed_event, *decode_signed(sim.signed("lookup", inverted))
+        )
+        assert contrary["status"] == "unapplied" and entry_receivable(15) == 50000
+        assert (
+            api.call(
+                "apply_lookup",
+                failed_event,
+                *decode_signed(sim.signed("lookup", inverted)),
+            )
+            == contrary
+        )
+        print(
+            "PASS R02 expiry and credit stop stale jobs; cancellation order proven; authorised late cash held; definitive decline proof and contradictory signed cash retained"
+        )
+
         cancelled = publish(payload(1))
         assert cancelled["status"] == "unapplied"
         admin.query(
@@ -440,12 +574,154 @@ def run(lane, seed):
         orphan = publish(payload(4, amount=700, reference=uid(), payer=None))
         assert orphan["status"] == "unapplied"
         assert publish(payload(4, currency="USD"))["status"] == "quarantined"
-        decision = uid()
-        allocation = f"select veni_payment.allocate_unapplied({m},{q(orphan['event'])},{q(docs[4]['invoice'])},{q(decision)})"
-        assert (
-            worker.query(allocation) == worker.query(allocation)
-            and entry_receivable(4) == 49300
+        reviewer = session(role="c24_reviewer_fixture")
+        orphan_cash = json.loads(
+            admin.query(
+                f"select to_jsonb(e) from veni_payment.event e where id={q(orphan['event'])}"
+            )
         )
+
+        evidence_payload = {
+            "case": "synthetic bank payer identification",
+            "source_economic": orphan_cash["economic_id"],
+            "source_event": orphan_cash["id"],
+            "original_payer": None,
+            "verified_payer": payer,
+            "customer": seed["party"],
+            "invoice": docs[4]["invoice"],
+            "merchant": merchant,
+            "book": book,
+            "environment": "local_simulator",
+            "currency": "ZAR",
+            "minor_units": 700,
+        }
+        evidence_digest = hashlib.sha256(encode(evidence_payload)).hexdigest()
+
+        def attestation(
+            cash=orphan_cash,
+            idx=4,
+            original=None,
+            verified=payer,
+            amount=700,
+            merchant_id=merchant,
+            proof=evidence_digest,
+            starts="clock_timestamp()-interval '1 minute'",
+            ends="clock_timestamp()+interval '10 minutes'",
+        ):
+            invoice = q(docs[idx]["invoice"])
+            customer = q(seed["otherParty"] if idx == 13 else seed["party"])
+            return f"select veni_payment.attest_allocation({q(merchant_id)},{q(cash['id'])},{q(cash['economic_id'])},{q(original) if original else 'null'},{q(verified)},{invoice},{customer},{amount},'{proof}','Synthetic bank instruction',{starts},{ends})"
+
+        def resolve(instruction):
+            return f"select veni_payment.allocate_unapplied({m},{q(instruction)})"
+
+        alternate = admin.query(f"""with registry as (insert into veni_payment.provider(code) values('sim_boundary_alt') returning id)
+          insert into veni_payment.merchant(provider,book,environment,webhook_key,lookup_key)
+          select id,{b},'local_simulator',sha256(uuid_send(gen_random_uuid())),sha256(uuid_send(gen_random_uuid())) from registry returning id""")
+        worker.query(resolve(uid()), error="P0002")
+        worker.query(attestation(), error="42501")
+        reviewer.query(attestation(amount=699), error="P0001", message="does not match")
+        reviewer.query(attestation(merchant_id=alternate), error="P0002")
+        reviewer.query(
+            attestation().replace(q(seed["party"]), q(seed["otherParty"])),
+            error="P0001",
+            message="does not match",
+        )
+        reviewer.query(attestation(proof="invalid"), error="23514")
+        known = json.loads(
+            admin.query(
+                f"select to_jsonb(e) from veni_payment.event e where id={q(cancelled['event'])}"
+            )
+        )
+        reviewer.query(
+            attestation(known, 13, payer, seed["otherAccount"], 50000),
+            error="P0001",
+            message="does not match",
+        )
+        reviewer.query(attestation(known, 4, None, payer, 50000), error="P0001")
+        reviewer.query(
+            attestation(ends="clock_timestamp()-interval '1 second'"), error="P0001"
+        )
+        future = reviewer.query(
+            attestation(starts="clock_timestamp()+interval '1 minute'")
+        )
+        worker.query(resolve(future), error="P0001", message="unavailable")
+        expiring = reviewer.query(
+            attestation(ends="clock_timestamp()+interval '200 milliseconds'")
+        )
+        time.sleep(0.25)
+        worker.query(resolve(expiring), error="P0001", message="unavailable")
+        decision = reviewer.query(attestation())
+        allocation = resolve(decision)
+        worker.query(
+            f"select veni_payment.allocate_unapplied({q(alternate)},{q(decision)})",
+            error="P0002",
+        )
+        reviewer.query(
+            f"update veni_payment.allocation_instruction set invoice={q(docs[13]['invoice'])} where id={q(decision)}",
+            error="42501",
+        )
+        worker.query(
+            f"delete from veni_payment.allocation_instruction where id={q(decision)}",
+            error="42501",
+        )
+        reviewer.query(allocation, error="42501")
+        admin.query(
+            f"delete from veni_finance.authority where book={b} and principal='c24_reviewer_fixture'"
+        )
+        worker.query(allocation, error="P0001", message="unavailable")
+        admin.query(
+            f"insert into veni_finance.authority values({b},'c24_reviewer_fixture','reconcile')"
+        )
+        admin.query(
+            "create function public.c24_resolution_abort() returns trigger language plpgsql as $$begin raise exception 'injected allocation outcome failure';end$$"
+        )
+        admin.query(
+            "create trigger abort_resolution before insert on veni_payment.outbox for each row when (new.topic='unapplied_allocated') execute function public.c24_resolution_abort()"
+        )
+        counts_sql = f"select jsonb_build_array((select count(*) from veni_finance.entry where book={b}),(select count(*) from veni_payment.resolution),(select count(*) from veni_payment.outbox where merchant={m}))"
+        initial = admin.query(counts_sql)
+        worker.query(
+            allocation, error="P0001", message="injected allocation outcome failure"
+        )
+        assert admin.query(counts_sql) == initial and entry_receivable(4) == 50000
+        admin.query("drop trigger abort_resolution on veni_payment.outbox")
+        admin.query("drop function public.c24_resolution_abort()")
+        competing = reviewer.query(attestation())
+        first, second = race(
+            "one reviewed instruction consumed by two workers",
+            worker,
+            allocation,
+            waiter,
+            allocation,
+        )
+        assert first == second == worker.query(allocation)
+        receipt_allocation = json.loads(first)
+        assert (
+            receipt_allocation["instruction"] == decision
+            and receipt_allocation["invoice"] == docs[4]["invoice"]
+            and receipt_allocation["customer"] == seed["party"]
+            and receipt_allocation["amount"] == 700
+        )
+        worker.query(resolve(competing), error="P0001", message="already resolved")
+        assert entry_receivable(4) == 49300 and entry_receivable(13) == 50000
+        typed = next(j for j in api.call("work") if j["topic"] == "unapplied_allocated")
+        assert typed["reference"] == decision and typed["outcome"] == receipt_allocation
+        assert (
+            admin.query(
+                f"select evidence_sha256 from veni_payment.allocation_instruction where id={q(decision)}"
+            )
+            == evidence_digest
+        )
+        print(
+            "REVIEW_EVIDENCE",
+            json.dumps({"payload": evidence_payload, "sha256": evidence_digest}),
+        )
+        print("ALLOCATION", json.dumps(receipt_allocation))
+        print(
+            "PASS R01 independent reviewer, cross-payer target, missing/forged/future and incorrect instructions denied; rollback, concurrent single-use and original receipt recovered"
+        )
+
         print(
             "PASS verified cancelled, expired, excess, wrong-payer and orphan money in suspense; separately reviewed reallocation and wrong-currency quarantine"
         )
@@ -521,7 +797,6 @@ def run(lane, seed):
             "allocated",
             "unapplied",
         ]
-        owner = session(role="veni_billing_executor")
         late = payload(10)
         action = prepared(late)
         _, w = race(
@@ -570,10 +845,45 @@ def run(lane, seed):
             assert db.execute("select count(*) from consumed").fetchone()[0] == len(
                 emitted
             )
+        crash_job = cached(11)
+        primary, concurrent = race(
+            "two workers race to submit; elected worker crashes before network",
+            worker,
+            claim(crash_job),
+            waiter,
+            claim(crash_job),
+        )
+        assert (
+            json.loads(primary)["mode"] == "submit"
+            and json.loads(concurrent)["mode"] == "lookup"
+        )
+        assert (
+            ack_pending(crash_job)
+            and client.http("GET", "/requests/" + crash_job["reference"]) is None
+        )
+        # Advance only the synthetic lease clock after the original process dies.
+        admin.query(
+            f"update veni_payment.outbox set lease_until=clock_timestamp()-interval '1 second' where id={q(crash_job['id'])}"
+        )
         # Normal worker entry point performs lookup, dispatch, durable intake and independent verification.
         assert recovered.drain() == [] and entry_receivable(11) == 0
         assert recovered.drain() == []
         assert not api.call("work") and not api.call("pending")
+        # A stalled former lease holder and its successor use the same immutable provider request.
+        duplicate = client.http("POST", "/requests", json.loads(primary)["request"])
+        retry_event = json.loads(decode_signed(duplicate)[0])["event"]
+        assert apply(retry_event)["status"] == "allocated"
+        with closing(sqlite3.connect(f)) as db:
+            assert (
+                db.execute(
+                    "select count(*) from requests where reference=?",
+                    (crash_job["reference"],),
+                ).fetchone()[0]
+                == 1
+            )
+        print(
+            "PASS worker authority revocation, stale lease recovery and repeated same-reference submission with a single provider effect"
+        )
         summary = api.call("reconcile")
         assert (
             summary["journal_mismatches"] == 0
@@ -599,10 +909,14 @@ def run(lane, seed):
         contrary = api.call("statement", *signed_statement)
         assert contrary == api.call("statement", *signed_statement)
         assert (
-            contrary["counts"]["missing_statement"] == 1
+            contrary["counts"]["missing_statement"]
+            == report["counts"].get("missing_statement", 0) + 1
             and contrary["counts"]["duplicate"] == 2
         )
-        assert report["counts"]["mismatch"] == 1
+        assert (
+            report["counts"]["mismatch"] == 1
+            and report["counts"]["missing_statement"] == 1
+        )
         print("ALTERED_STATEMENT", json.dumps(contrary["counts"]))
         print("FINAL", json.dumps(summary))
         print("STATEMENT", json.dumps(report["counts"]))
@@ -652,6 +966,24 @@ def run(lane, seed):
             return True
 
         assert validate(active)
+        # Simulate losing the database immediately after the provider commits a newly claimed request.
+        again = owner.query(
+            f"select veni_payment.admit({q(payer)},{q(docs[14]['invoice'])},{m},{q(uid())})"
+        )
+        restore_ref = admin.query(
+            f"select reference from veni_payment.attempt where intent={q(again)}"
+        )
+        in_flight = request_job(restore_ref)
+        sim.next_response = "timeout"
+        try:
+            client.dispatch(in_flight)
+        except (OSError, http.client.HTTPException):
+            pass
+        else:
+            raise AssertionError(
+                "expected provider commit with lost response before backup"
+            )
+        assert ack_pending(in_flight) and entry_receivable(14) == 49000
         frozen = fingerprints(admin)
         restore = clone(active)
         ra = session(restore)
@@ -713,6 +1045,13 @@ def run(lane, seed):
             print(
                 "PASS restored five original order receipts, two original financial document hashes and original C2.3 issue receipt"
             )
+        assert (
+            json.loads(rw.query(allocation)) == receipt_allocation
+            and fingerprints(ra) == frozen
+        )
+        print(
+            "PASS R01 restored allocation receipt is byte-equivalent with original journal and typed outcome"
+        )
         assert validate(restore)
         assert restored.ingest(sim.notify(event)) == event
         assert restored.call("apply_lookup", event, *signed_lookup(event)) == original
@@ -727,6 +1066,60 @@ def run(lane, seed):
                     receipt=original,
                     totals=summary,
                     content_digest=hashlib.sha256(encode(frozen)).hexdigest(),
+                )
+            ),
+        )
+        reconnect = Worker(restored, client.port, token, consume)
+        assert reconnect.drain() == [] and reconnect.drain() == []
+        final = restored.call("reconcile")
+        assert (
+            final["allocated"] == summary["allocated"] + 49000
+            and final["gross"] == summary["gross"] + 49000
+        )
+        assert (
+            final["journal_mismatches"] == 0
+            and not restored.call("work")
+            and not restored.call("pending")
+        )
+        assert (
+            ra.query(
+                f"select acknowledged_at is not null from veni_payment.outbox where id={q(in_flight['id'])}"
+            )
+            == "t"
+        )
+        assert (
+            ra.query(
+                f"select count(*) from veni_payment.event where reference={q(restore_ref)}"
+            )
+            == "1"
+        )
+        with closing(sqlite3.connect(f)) as db:
+            assert (
+                db.execute(
+                    "select count(*) from requests where reference=?", (restore_ref,)
+                ).fetchone()[0]
+                == 1
+            )
+        final_balances = ra.query(journal_sums)
+        dr, cr, rows, journals = map(int, final_balances.split("|"))
+        assert (
+            dr == cr == debit + 49000
+            and journals == entries + 1
+            and rows == postings + 2
+        )
+        assert validate(restore)
+        print(
+            "IN_FLIGHT_RESTORE",
+            json.dumps(
+                dict(
+                    reference=restore_ref,
+                    provider_requests=1,
+                    financial_effects=1,
+                    acknowledged=True,
+                    debit=dr,
+                    credit=cr,
+                    entries=journals,
+                    postings=rows,
                 )
             ),
         )
