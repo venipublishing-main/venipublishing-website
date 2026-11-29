@@ -1,0 +1,23 @@
+# Local commercial entitlement review
+
+Use the corrected 22-entry C2.4 disposable fixture at `a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b`. C2.5 adds one migration. The five existing commercial migrations retain their original bytes. The migration creates an empty private schema and four NOLOGIN roles. Reviewer and consumer appointments, policy rows, sample product routes and demo grants are installed only in the disposable tests.
+
+## Entitlement decisions
+
+Stable capability codes come from the accepted catalogue. A paid policy pins one supplier book, price revision, product, capability and finite synthetic validity interval. Its immutable grant identifies the original order line, invoice, typed beneficiary snapshot and every contributing economic collection. Provision the applicable policy before draining its payment evidence. Consuming an event without an applicable policy records that outcome durably.
+
+A worker calls `consume_batch` with an autocommitting SQL transport authenticated as its own book-scoped principal. The private pending query discovers committed C2.4 outbox rows even if the payment worker has acknowledged them. In each consumption transaction the database takes the C2.3 book mutex, checks current authority, authenticates the source against verified payment and balanced journal evidence, and writes the contribution, grants and receipt atomically. The original suspense notification and the independently reviewed allocation have distinct outcomes.
+
+The synthetic paid rule requires coverage of the whole invoice and zero remaining receivables. Only positive purchased lines with an applicable policy qualify. A booked credit, refund, dispute or linked return places that purchase's paid source on hold. Independent complimentary, pilot and manual sources require immutable reviewer evidence and separate consumption. Eligible sources combine with boolean OR. Every decision checks its time window, current verification and operational relationship. Lifecycle revisions support suspension, resumption and terminal revocation.
+
+The adapters call fixed audience-specific fixture RPCs on loopback. They check the exact returned product, capability, beneficiary target and decision. The existing Reserve and Performance session guards and active operational relationships govern the caller. The commercial response contains a decision ID and status. Detailed source evaluations stay private. Existing product traffic continues to use the accepted product contracts.
+
+## Disposable replay
+
+1. Prepare the accepted clean and populated lanes, their C2.4 fixture principals and genuine Auth/PostgREST using the preceding review package. The named projects are `veni_c23_clean` and `veni_c23_upgrade`. Snapshot Docker inventory before provisioning. Keep the accepted 22 migration hashes available.
+2. For clean installation, include `20261129120121_commercial_entitlements.sql` as entry 23 from first boot. For populated upgrade, first run the next step on entry 22, fingerprint the four existing commercial schemas, apply entry 23 locally, and verify that all 53 table fingerprints match.
+3. Run `node tests/integration/entitlement-setup.mjs <lane> <fixture-directory> <pinned-reserve-checkout>`. Its stdout contains ephemeral local credentials. Capture this as private JSON. Pass the JSON over stdin to `python -I -B tests/integration/commercial-entitlements.py <lane> prepare`. Save the returned payment observations. This phase creates real synthetic invoices, signed simulator evidence, and a reviewed partial allocation.
+4. After installation, run the accepted billing, order, finance, payment and Account regressions. Add the prepare result under the key `observations` in the private JSON and pass the combined object over stdin to `python -I -B tests/integration/commercial-entitlements.py <lane> exercise`. Each output line is a credentials-free JSON receipt. The test installs three temporary local RPCs, exercises real delegated and direct sessions, observes database lock dependencies and restores into a new database.
+5. Remove the three fixture RPCs from the disposable lane, run `tests/integration/commercial-entitlement-check.sql` and the prior commercial checks, then run the local security advisor. Compare unrelated inventories before and after project-specific teardown. Remove ephemeral credentials, provider stores and dumps.
+
+The logical restore assumes the cluster roles already exist and excludes publications and subscriptions. Policy windows and adverse-event handling are synthetic. Production enrolment, approvals, subscriptions and product integration require separate decisions.

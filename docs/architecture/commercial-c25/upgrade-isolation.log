@@ -1,0 +1,27 @@
+PASS snapshot control: retained revision 1 after mutex, new transaction observed revision 2
+PASS unsupported isolation: 18 command, period guard, authority and statement writes rejected; counts unchanged
+WAIT {"scenario": "two R300 collections on R500", "holder": 4105, "waiter": 4112, "snapshots": ["4569:4569:", "4569:4569:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "fee then settlement", "holder": 4105, "waiter": 4112, "snapshots": ["4573:4573:", "4573:4573:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "settlement then fee", "holder": 4105, "waiter": 4112, "snapshots": ["4579:4579:", "4579:4579:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "refunds linked to one credit", "holder": 4105, "waiter": 4112, "snapshots": ["4589:4589:", "4589:4589:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "competing fulfilment", "holder": 4105, "waiter": 4112, "snapshots": ["4599:4599:", "4599:4599:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "competing dispute compensation", "holder": 4105, "waiter": 4112, "snapshots": ["4603:4603:", "4603:4603:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "competing unallocated returns", "holder": 4105, "waiter": 4112, "snapshots": ["4609:4609:", "4609:4609:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "competing line credits", "holder": 4105, "waiter": 4112, "snapshots": ["4612:4612:", "4612:4612:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "revocation then financial command", "holder": 4105, "waiter": 4112, "snapshots": ["4615:4615:", "4615:4615:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "42501"}
+WAIT {"scenario": "financial command then revocation", "holder": 4105, "waiter": 4112, "snapshots": ["4617:4617:", "4617:4617:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "00000"}
+WAIT {"scenario": "statement insert then reconciliation", "holder": 4105, "waiter": 4112, "snapshots": ["4620:4620:", "4620:4620:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "00000"}
+WAIT {"scenario": "reconciliation then statement insert", "holder": 4105, "waiter": 4112, "snapshots": ["4623:4623:", "4623:4623:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "closure then posting", "holder": 4105, "waiter": 4112, "snapshots": ["4627:4627:", "4627:4627:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "P0001"}
+WAIT {"scenario": "posting then closure", "holder": 4105, "waiter": 4112, "snapshots": ["4630:4630:", "4630:4630:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "00000"}
+WAIT {"scenario": "fact then reconciliation sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4636:4636:", "4636:4636:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "reconciliation then closure sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4640:4640:", "4640:4640:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "closure then fact sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4643:4643:", "4643:4643:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "same key after holder rollback", "holder": 4105, "waiter": 4112, "snapshots": ["4645:4645:", "4645:4645:"], "lock": "advisory", "holder_end": "rollback", "waiter_sqlstate": "00000"}
+PASS retry after rejection, holder rollback and lost response
+WAIT {"scenario": "reconciliation then fact sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4649:4649:", "4649:4649:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "closure then reconciliation sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4652:4652:", "4652:4652:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "fact then closure sharing key", "holder": 4105, "waiter": 4112, "snapshots": ["4655:4655:", "4655:4655:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "23505"}
+WAIT {"scenario": "newly committed evidence lookup", "holder": 4105, "waiter": 4112, "snapshots": ["4656:4656:", "4656:4656:"], "lock": "advisory", "holder_end": "commit", "waiter_sqlstate": "00000"}
+PASS per-order allocation, book cash, source-linked compensation and cross-family key uniqueness
+PASS isolated race clone and dump removed

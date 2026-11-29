@@ -1,0 +1,14 @@
+test_child_error_preserves_receipts (__main__.Lifecycle.test_child_error_preserves_receipts) ... ok
+test_complete (__main__.Lifecycle.test_complete) ... ok
+test_early_eof (__main__.Lifecycle.test_early_eof) ... ok
+test_interrupted_parent_closes_pipe_and_reaps_child (__main__.Lifecycle.test_interrupted_parent_closes_pipe_and_reaps_child) ... ok
+test_missing_ack (__main__.Lifecycle.test_missing_ack) ... ok
+test_missing_assertion_fails_even_on_zero_exit (__main__.Lifecycle.test_missing_assertion_fails_even_on_zero_exit) ... ok
+test_original_open_pipe_reproduces_timeout (__main__.Lifecycle.test_original_open_pipe_reproduces_timeout) ... ok
+test_timed_out_child_is_reaped (__main__.Lifecycle.test_timed_out_child_is_reaped) ... ok
+test_trailing_output_fails (__main__.Lifecycle.test_trailing_output_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.218s
+
+OK

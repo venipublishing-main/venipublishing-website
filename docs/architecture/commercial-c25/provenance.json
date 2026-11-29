@@ -1,0 +1,30 @@
+{
+  "base": "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b",
+  "source_pins": {
+    "reserve": "756e25a8919eae41964ece4e836388fa0dbd3a8a",
+    "performance": "951031ec91b17aa1961e7a0157df381925a14c18",
+    "driver": "cb59738ebb8b4472f444b45886a43ff9f2fc03de",
+    "arcana": "ae1c4929ce8d8aaa954eacfe9b4494bfb2924301",
+    "website": "4f66ec6baea16e5bb40fc25b0b1a813391b84270",
+    "website_browser": "125719483f2206f42349e64e73e1ee10e7df41c9",
+    "website_sql": "065a31be962533576a52016dc9ac8bee6535e375",
+    "worker_bundle_sha256": "e920cfcfd6520723605eddc6fef3616c5bb025b91980a90f6a494c3aaab9e6a3"
+  },
+  "prior_archive_sha256": "c9b6989fe02fa3cfafcadef87c279193c347bc69d7d3c49bb76d7c43dc60777c",
+  "fixture_manifest_sha256": "bbd0cd91b2a6057ac45693f922ac77cdcc4e0df28adb0be3a0336eb381dd68ad",
+  "candidate_migration": "fb589a940d0cf803a293fd62dd3b7c14e4c108fea09855baa95ad75711bc483f",
+  "working_candidate_bytes_equal_index": {
+    "scripts/entitlements_local/README.md": "3bfa5e97736bd4003b6cc034bfe52a5514520c067187ed14b4a899144e86e62b",
+    "scripts/entitlements_local/adapter.py": "b0072038ca33c913e6a19872b05fad8ce4ca74d1f46095288eb781cf8a5ce46f",
+    "scripts/entitlements_local/consumer.py": "8c3d877bbf1e81fa66dd58a1f959787366b0eaf76950ec59b2555ef257131860",
+    "supabase/migrations/20261129120121_commercial_entitlements.sql": "fb589a940d0cf803a293fd62dd3b7c14e4c108fea09855baa95ad75711bc483f",
+    "tests/integration/commercial-authority.mjs": "f1630b09f0ffb3bb14dd8b45a009792375900df114b610292b22759c0cf49fd5",
+    "tests/integration/commercial-entitlement-check.sql": "bdee2edf1f8f8106d2dd0cf45bef17997394830eea276824683fb1810c3ed847",
+    "tests/integration/commercial-entitlements.py": "c4a7298e1d3205db44fdb9fe9f4359532fee14c1251d6bb25d4fb080f972795f",
+    "tests/integration/commercial-local-fixture.mjs": "5d8be998b6d8b5df9b28c46ad830029884bf3af7ae0f97176c382096a12ac498",
+    "tests/integration/commercial-payments.py": "0f269b041f921689a1c0211beb3255efbe681435afb7ff417a5e5629713be16a",
+    "tests/integration/entitlement-probes.sql": "e0c65614a5dd94852f9f75a1f434e8d9abd379e3894496bfe59525eb6fa3a4d5",
+    "tests/integration/entitlement-setup.mjs": "977298ecf69af34d7c4b0f489d3e2d6ab85703eca14a3c7681e046b41a3dfbb0",
+    "tests/integration/payment-setup.mjs": "4a27f12e99860aec5021707abf24864c66eaaf0433e82d9648ae5627f44f67c6"
+  }
+}

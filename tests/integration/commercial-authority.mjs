@@ -9,12 +9,12 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const [fixturePath, reservePath, lane, milestone = 'c21'] = process.argv.slice(2);
 assert.ok(['upgrade', 'clean'].includes(lane));
 const fixture = resolve(fixturePath);
-assert.ok(['c21', 'c22', 'c23', 'c24'].includes(milestone));
-const payments = milestone === 'c24';
+assert.ok(['c21', 'c22', 'c23', 'c24', 'c25'].includes(milestone));
+const payments = ['c24','c25'].includes(milestone);
 if (payments) assert.equal(lane,'clean');
 const finance = payments || milestone === 'c23';
 const orders = finance || milestone === 'c22';
-const finalEntries = payments ? 22 : finance ? 21 : orders ? 20 : 19;
+const finalEntries = milestone === 'c25' ? 23 : payments ? 22 : finance ? 21 : orders ? 20 : 19;
 const project = (finance ? 'veni_c23_' : orders ? 'veni_c22r_' : 'veni_c21r_') + lane;
 const ports = finance
   ? { upgrade: 58921, clean: 59021 }
