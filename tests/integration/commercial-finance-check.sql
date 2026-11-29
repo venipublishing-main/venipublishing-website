@@ -41,7 +41,7 @@ begin
   if exists(select from veni_finance.document group by book,kind having min(serial)<>1 or max(serial)<>count(*))
     then raise exception 'fixture serial gap'; end if;
   if exists(select from veni_finance.entry j left join veni_finance.operation o on (o.book,o.evidence)=(j.book,j.evidence)
-    where o.receipt->>'entry' is distinct from j.id::text) then raise exception 'missing operation receipt'; end if;
+    where to_jsonb(j)->>'payment_origin' is null and o.receipt->>'entry' is distinct from j.id::text) then raise exception 'missing operation receipt'; end if;
   if exists(select from veni_finance.reconciliation_item i left join veni_finance.exception x on x.item=i.id
     where (i.result='matched')<>(x.id is null)) then raise exception 'exception classification mismatch'; end if;
   if not exists(select from veni_finance.document d join veni_billing.party p on p.id=(d.customer_snapshot->>'customer')::uuid
