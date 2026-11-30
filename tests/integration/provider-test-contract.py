@@ -168,10 +168,16 @@ def run():
         refused("evidence " + field, lambda: verify.verify(c.reference))
     for state in sorted(PENDING):
         peer.reply = reply(dict(data, status=state))
+        if state == "reversed":
+            adverse = verify.verify(c.reference)
+            assert (adverse.transaction, adverse.minor, adverse.payer) == (
+                str(data["id"]),
+                data["amount"],
+                c.payer,
+            )
+            continue
         assert verify.verify(c.reference).state == (
-            "adverse_review"
-            if state == "reversed"
-            else "provider_pending"
+            "provider_pending"
             if state in {"pending", "ongoing", "processing", "queued"}
             else "unresolved"
         )

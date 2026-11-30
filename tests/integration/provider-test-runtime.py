@@ -567,7 +567,8 @@ def exercise(lane, cli):
         assert notice("paid", 3) == 200
         peer.change(ref("paid"), status="reversed")
         adverse = recover(verifier, reader, m, ref("paid"))
-        assert adverse.state == "adverse_review" and adverse.reason == "reversed"
+        assert adverse["event"] == paid["event"] and adverse["observation"]
+        assert adverse["state"] == "adverse_review" and adverse["reason"] == "reversed"
         assert (
             ref("paid") in verifier.call("pending", m)
             and len(verifier.notices(m, ref("paid"))) == 1
@@ -583,10 +584,10 @@ def exercise(lane, cli):
         record(
             "adverse_lookup",
             dict(
-                reference=adverse.reference,
-                disposition=adverse.state,
-                status=adverse.reason,
-                redacted_digest=adverse.digest,
+                reference=adverse["reference"],
+                disposition=adverse["state"],
+                status=adverse["reason"],
+                redacted_digest=adverse["digest"],
                 durable_unacknowledged_notices=1,
                 original_effect_retained=True,
             ),

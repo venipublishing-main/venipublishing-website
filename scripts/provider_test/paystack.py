@@ -9,7 +9,14 @@ import re
 import time
 from typing import Callable, Protocol
 from uuid import UUID
-from .contracts import Checkout, ContractError, PendingLookup, Observation, require
+from .contracts import (
+    AdverseObservation,
+    Checkout,
+    ContractError,
+    PendingLookup,
+    Observation,
+    require,
+)
 
 ENVIRONMENT = "provider_test"
 HOST = "https://api.paystack.co"
@@ -33,16 +40,27 @@ def matches(pattern, value):
 
 
 def decimal_id(value):
-    require(
-        type(value) in (str, int) and matches(r"[1-9][0-9]{0,38}", str(value)),
-        "invalid external identity",
-    )
-    return str(value)
+    result = reported_id(value)
+    require(result is not None, "invalid external identity")
+    return result
 
 
 def amount(value):
     require(type(value) is int and 0 < value <= MAX_MINOR, "invalid minor units")
     return value
+
+
+def reported_id(value):
+    if type(value) in (str, int) and matches(r"[1-9][0-9]{0,38}", str(value)):
+        return str(value)
+    return None
+
+
+def reported_payer(customer):
+    email = customer.get("email") if isinstance(customer, dict) else None
+    if matches(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}@example\.invalid", email):
+        return UUID(email.split("@")[0])
+    return None
 
 
 def decode(raw):
@@ -200,6 +218,20 @@ class PaystackOffline:
         if result is None:
             return PendingLookup(reference, "unresolved", "no_authoritative_result")
         data, digest = result
+        if data.get("status") == "reversed":
+            minor = data.get("amount")
+            return AdverseObservation(
+                self.integration,
+                reference,
+                digest,
+                reported_id(data.get("integration")),
+                data["domain"] if data.get("domain") in ("test", "live") else None,
+                data["reference"] if matches(REFERENCE, data.get("reference")) else None,
+                reported_id(data.get("id")),
+                reported_payer(data.get("customer")),
+                minor if type(minor) is int and 0 < minor <= MAX_MINOR else None,
+                data["currency"] if matches(r"[A-Z]{3}", data.get("currency")) else None,
+            )
         require(
             data.get("domain") == "test"
             and decimal_id(data.get("integration")) == self.integration
@@ -213,9 +245,7 @@ class PaystackOffline:
             "unknown transaction state",
         )
         if state != "success":
-            if state == "reversed":
-                outcome = "adverse_review"
-            elif state in {"pending", "ongoing", "processing", "queued"}:
+            if state in {"pending", "ongoing", "processing", "queued"}:
                 outcome = "provider_pending"
             else:
                 outcome = "unresolved"
@@ -227,13 +257,7 @@ class PaystackOffline:
             type(customer) is dict and type(customer.get("email")) is str,
             "missing customer evidence",
         )
-        email = customer["email"]
-        payer = None
-        if matches(r"[0-9a-f-]{36}@example\.invalid", email):
-            try:
-                payer = UUID(email.split("@")[0])
-            except ValueError:
-                pass
+        payer = reported_payer(customer)
         paid = data.get("paid_at")
         require(
             matches(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z", paid), "invalid payment time"

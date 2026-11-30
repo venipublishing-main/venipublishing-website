@@ -19,11 +19,30 @@ class Database:
     def notify(self, integration, reference, digest, kid, timestamp):
         self.call("notify", integration, reference, digest, kid, timestamp)
 
+    def collected_references(self, integration, after, limit):
+        return self.call("poll_collections", integration, after, limit)
+
     def notices(self, integration, reference):
         return self.call("notices", integration, reference)
 
     def acknowledge_notice(self, integration, reference, digest, event):
         self.call("ack_notice", integration, reference, digest, event)
+
+    def record_adverse(self, observation):
+        o = observation
+        return self.call(
+            "record_adverse",
+            o.integration,
+            o.reference,
+            o.reported_integration,
+            o.domain,
+            o.reported_reference,
+            o.transaction,
+            o.payer,
+            o.minor,
+            o.currency,
+            o.digest,
+        )
 
     def persist(self, observation):
         o = observation
@@ -48,6 +67,8 @@ _COMMANDS = {
     "verify_collection": ("text text text uuid int8 text text timestamptz text", "one"),
     "notify": ("text text text text int8", "one"),
     "notices": ("text text", "many"),
+    "poll_collections": ("text text int4", "many"),
+    "record_adverse": ("text text text text text text uuid int8 text text", "one"),
     "pending": ("text", "many"),
     "dispatch_work": ("text", "many"),
     "ack_notice": ("text text text uuid", "one"),

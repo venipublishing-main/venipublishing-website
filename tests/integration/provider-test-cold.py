@@ -1,4 +1,4 @@
-"""Start the 24-entry clean lane after the accepted 23-entry suites, using their existing guarded launcher."""
+"""Start the 25-entry clean lane after the accepted 23-entry suites, using their existing guarded launcher."""
 
 from pathlib import Path
 import shutil
@@ -8,7 +8,7 @@ import hashlib
 import subprocess as sp
 
 r = Path.cwd()
-cold = r / "cold24"
+cold = r / "cold25"
 cold.mkdir(exist_ok=False)
 (cold / "clean").mkdir()
 (cold / "receipts").mkdir()
@@ -28,23 +28,24 @@ def edit(path, old, new):
     p.write_bytes(s.replace(old, new).encode())
 
 
-edit("matrix.py", "schema_migrations'),23)", "schema_migrations'),24)")
-edit("matrix.py", "manifest.length,23", "manifest.length,24")
+edit("matrix.py", "schema_migrations'),23)", "schema_migrations'),25)")
+edit("matrix.py", "manifest.length,23", "manifest.length,25")
 edit(
     "matrix.py",
     "env={",
     """p,=(r/'website/supabase/migrations').glob('*commercial_provider_test.sql')
-manifest.write_text(manifest.read_text().rstrip()+'\\n'+sha(p)+'  '+p.name+'\\n')
+adverse,=(r/'website/supabase/migrations').glob('*provider_test_adverse_observations.sql')
+manifest.write_text(manifest.read_text().rstrip()+'\\n'+sha(p)+'  '+p.name+'\\n'+sha(adverse)+'  '+adverse.name+'\\n')
 env={""",
 )
-edit("website/tests/integration/commercial-authority.mjs", "? 23 : payments", "? 24 : payments")
+edit("website/tests/integration/commercial-authority.mjs", "? 23 : payments", "? 25 : payments")
 edit(
     "website/tests/integration/commercial-payments.py",
     '"23"\n            if admin.query',
-    '"24"\n            if admin.query',
+    '"25"\n            if admin.query',
 )
-edit("website/tests/integration/commercial-entitlements.py", '== "23"', '== "24"')
-edit("website/tests/integration/commercial-entitlements.py", '"ledger": 23', '"ledger": 24')
+edit("website/tests/integration/commercial-entitlements.py", '== "23"', '== "25"')
+edit("website/tests/integration/commercial-entitlements.py", '"ledger": 23', '"ledger": 25')
 
 
 def run(name, *args, cwd=cold):
@@ -78,8 +79,8 @@ def sql(query):
 
 
 applied = sql("select version from supabase_migrations.schema_migrations order by 1").splitlines()
-expected = json.loads((r / "receipts/clean-c31-upgrade.json").read_text())["manifest"]
-assert len(applied) == 24 and applied == sorted(n.split("_")[0] for n in expected)
+expected = json.loads((r / "receipts/clean-adverse-upgrade.json").read_text())["manifest"]
+assert len(applied) == 25 and applied == sorted(n.split("_")[0] for n in expected)
 for name, h in expected.items():
     assert (
         hashlib.sha256((cold / "clean/fixture/supabase/migrations" / name).read_bytes()).hexdigest()
@@ -102,4 +103,4 @@ run("entitlements", "phase.py", "clean", "exercise")
 (cold / "clean/regression.log").write_text("existing suites passed")
 (cold / "clean/regression.err").write_text("")
 run("target", "target-run.py", "clean")
-print("PASS cold24", flush=True)
+print("PASS cold25", flush=True)

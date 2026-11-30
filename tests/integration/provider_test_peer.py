@@ -69,15 +69,15 @@ class Peer:
             ).fetchone()
             return envelope(json.loads(row[0])) if row else Reply(404, b"")
 
-    def change(self, reference, **fields):
+    def change(self, lookup_reference, **fields):
         with closing(sqlite3.connect(self.filename)) as con:
             data = json.loads(
                 con.execute(
-                    "select observation from payments where ref=?", (reference,)
+                    "select observation from payments where ref=?", (lookup_reference,)
                 ).fetchone()[0]
             )
             con.execute(
                 "update payments set observation=? where ref=?",
-                (json.dumps(dict(data, **fields)), reference),
+                (json.dumps(dict(data, **fields)), lookup_reference),
             )
             con.commit()

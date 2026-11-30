@@ -48,13 +48,20 @@ def rows(query):
 app = ["anon", "authenticated", "service_role", "performance_api", "authenticator"]
 duties = {
     "dispatch": {"dispatch_work", "claim_checkout", "record_dispatch"},
-    "verify": {"pending", "notices", "ack_notice", "verify_collection"},
+    "verify": {
+        "pending",
+        "notices",
+        "ack_notice",
+        "verify_collection",
+        "record_adverse",
+        "poll_collections",
+    },
     "ingress": {"notify"},
     "refund": {"reserve_refund"},
 }
 private = rows("""select t.relname,n.nspname,pg_get_userbyid(t.relowner) owner,t.relrowsecurity from pg_class t
  join pg_namespace n on n.oid=t.relnamespace where n.nspname='veni_provider_test' and t.relkind='r' order by 1""")
-assert len(private) == 13 and all(
+assert len(private) == 15 and all(
     t["relrowsecurity"] and t["owner"] == "veni_pt_executor" for t in private
 )
 effective = {}
@@ -78,7 +85,7 @@ for role in app:
     else:
         assert not exposed, (role, exposed)
 guard = rows(
-    """select p.proname,pg_get_userbyid(p.proowner) owner,p.proconfig from pg_proc p where (p.pronamespace='veni_provider_test'::regnamespace or p.proname in ('apply_provider_test','provider_test_work','commercial_test_checkout','commercial_cancel_test_checkout')) and p.prosecdef order by 1"""
+    """select p.proname,pg_get_userbyid(p.proowner) owner,p.proconfig from pg_proc p where (p.pronamespace='veni_provider_test'::regnamespace or p.proname in ('apply_provider_test','provider_test_work','provider_adverse_cases','commercial_test_checkout','commercial_cancel_test_checkout')) and p.prosecdef order by 1"""
 )
 assert all('search_path=""' in v["proconfig"] for v in guard)
 summary = dict(

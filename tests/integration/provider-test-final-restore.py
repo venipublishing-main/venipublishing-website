@@ -51,8 +51,8 @@ with ExitStack() as st:
             "select schemaname||'.'||tablename from pg_tables where schemaname in ('veni_billing','veni_orders','veni_finance','veni_payment','veni_entitlement','veni_provider_test') order by 1"
         ).splitlines()
         assert (
-            len(tables) == 76
-            and query("select count(*) from supabase_migrations.schema_migrations") == "24"
+            len(tables) == 78
+            and query("select count(*) from supabase_migrations.schema_migrations") == "25"
         )
         return {
             t: query(
@@ -125,8 +125,8 @@ with ExitStack() as st:
     )
     assert fingerprint(a) == before
     evidence = dict(
-        tables=76,
-        ledger=24,
+        tables=78,
+        ledger=25,
         fingerprint_sha256=hashlib.sha256(json.dumps(before, sort_keys=True).encode()).hexdigest(),
         immutable_payment=replay,
         initial_activation=original,
@@ -135,4 +135,4 @@ with ExitStack() as st:
         rows_changed_by_replay=0,
     )
 (Path("receipts") / (lane + "-c31-sealed-restore.json")).write_text(json.dumps(evidence, indent=2))
-print("PASS 76 commercial tables, 24 migrations, 4 original receipts, zero changed rows")
+print("PASS 78 commercial tables, 25 migrations, 4 original receipts, zero changed rows")
