@@ -1,0 +1,593 @@
+{
+  "adverse_lookup": {
+    "disposition": "adverse_review",
+    "durable_unacknowledged_notices": 1,
+    "original_effect_retained": true,
+    "redacted_digest": "ac53ea79bdd90d100e2de7f0a667217ed399fe0e281bd95f5fa3b94e8e5fb4f4",
+    "reference": "veni-439cfc24-0114-490a-b16c-eb1cbce09704",
+    "status": "reversed"
+  },
+  "authority_and_isolation": {
+    "application_roles_denied": 4,
+    "current_authority_rechecked": true,
+    "unsupported_modes_denied": 2,
+    "wrong_duty_denied": 3
+  },
+  "conservation": {
+    "allocated": 150000,
+    "credit_minor": 679999,
+    "debit_minor": 679999,
+    "effects": 6,
+    "events": 6,
+    "gross": 299999,
+    "pending_entitlement_events": 0,
+    "unapplied": 149999,
+    "unbalanced": 0,
+    "unchanged_operational_tables": 6
+  },
+  "economic_dedup": {
+    "authenticated_notices": 2,
+    "provider_id": "9007199254740994",
+    "receipt": {
+      "disposition": "allocated",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "journal": "a67e87c3-ea20-4262-95e3-936b9e81eb36",
+      "reason": "exact"
+    }
+  },
+  "independent_source": {
+    "decision": {
+      "capability": "workspace",
+      "decision": "6fad5234-e8e1-4e6f-9296-7e34048e4b2f",
+      "product": "performance",
+      "status": "ALLOWED",
+      "target": "57a13676-3ce5-412f-8a4e-e3fc23f2146a"
+    },
+    "manual": "543baab5-8f64-4613-a8f7-3b9cbcb8509f"
+  },
+  "lane": "upgrade",
+  "observed_waits": {
+    "cancellation_first": [
+      10511,
+      10519
+    ],
+    "dispatch_first": [
+      10519,
+      10511
+    ],
+    "duplicate_collection": [
+      10526,
+      10622
+    ],
+    "refund_reservation": [
+      10540,
+      10811
+    ],
+    "reviewed_activation": [
+      10756,
+      10763
+    ],
+    "two_dispatchers": [
+      10519,
+      10598
+    ]
+  },
+  "primary_replay": {
+    "held": {
+      "disposition": "scope_review",
+      "environment": "provider_test",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "grant": null,
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "line": 1,
+      "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740994"
+    },
+    "lost_grant": {
+      "disposition": "activated",
+      "environment": "provider_test",
+      "event": "2d77ceca-2d4e-4b7b-9211-0908e4dcb2fd",
+      "grant": "db96418b-8822-4a0a-b821-eb1b667c332d",
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "6e8d9049-1ac2-45cb-b95b-a86f2a346fc5",
+      "line": 1,
+      "order": "8ea1f9db-00c6-4b3c-b235-8c4521b1bfde",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740998"
+    },
+    "lost_receipt": {
+      "disposition": "allocated",
+      "event": "2d77ceca-2d4e-4b7b-9211-0908e4dcb2fd",
+      "invoice": "6e8d9049-1ac2-45cb-b95b-a86f2a346fc5",
+      "journal": "50783807-b762-4b40-ba2e-4bdb85546e60",
+      "reason": "exact"
+    },
+    "recovered": {
+      "disposition": "activated",
+      "environment": "provider_test",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "grant": "0aecf998-f33b-4fbd-96fe-5f3e9d8c6246",
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "line": 1,
+      "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740994"
+    }
+  },
+  "privileges": {
+    "application_direct_data_grants": 0,
+    "checkout_secrets_persisted": 0,
+    "definers": [
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "ack_notice"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "admit"
+      },
+      {
+        "owner": "veni_entitlement_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "apply_provider_test"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "cancel"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "claim_checkout"
+      },
+      {
+        "owner": "veni_billing_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "commercial_cancel_test_checkout"
+      },
+      {
+        "owner": "veni_billing_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "commercial_test_checkout"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "dispatch_work"
+      },
+      {
+        "owner": "postgres",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "isolate_book"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "notices"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "notify"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "pending"
+      },
+      {
+        "owner": "postgres",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "protect_refund"
+      },
+      {
+        "owner": "veni_entitlement_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "provider_test_work"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "record_dispatch"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "reserve_refund"
+      },
+      {
+        "owner": "veni_pt_executor",
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "proname": "verify_collection"
+      }
+    ],
+    "private_tables": [
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "authority",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "cancellation",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "checkout",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "claim",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "collection",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "dispatch_result",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "effect",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "inbox",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "integration",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "line_decision",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "notice_receipt",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "refund_reservation",
+        "relrowsecurity": true
+      },
+      {
+        "nspname": "veni_provider_test",
+        "owner": "veni_pt_executor",
+        "relname": "stop_dispatch",
+        "relrowsecurity": true
+      }
+    ],
+    "public_billing_routes": 2,
+    "role_commands": {
+      "anon": [],
+      "authenticated": [],
+      "authenticator": [],
+      "performance_api": [],
+      "service_role": [],
+      "veni_pt_dispatch": [
+        "claim_checkout",
+        "dispatch_work",
+        "record_dispatch"
+      ],
+      "veni_pt_ingress": [
+        "notify"
+      ],
+      "veni_pt_refund": [
+        "reserve_refund"
+      ],
+      "veni_pt_verify": [
+        "ack_notice",
+        "notices",
+        "pending",
+        "verify_collection"
+      ]
+    }
+  },
+  "reservation": {
+    "cents": 20000,
+    "credit": "a8251a61-2968-431d-896e-711862425a1b",
+    "reference": "refund-7ee69d8d-a44e-4eeb-aa1b-2be44f57f5ef"
+  },
+  "restore_fingerprints": {
+    "digest": "b4e629e218ea94541ec65bb62d7b137f784276640c5006d8cf570d4b1008e9b7",
+    "original_credentials_absent": true,
+    "tables": 86
+  },
+  "restored_replay": {
+    "held": {
+      "disposition": "scope_review",
+      "environment": "provider_test",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "grant": null,
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "line": 1,
+      "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740994"
+    },
+    "lost_grant": {
+      "disposition": "activated",
+      "environment": "provider_test",
+      "event": "3c549d7c-9344-443d-944f-49fbfb2aa6a4",
+      "grant": "5e937380-045e-40f3-8f3c-625775d6cd2c",
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "6e8d9049-1ac2-45cb-b95b-a86f2a346fc5",
+      "line": 1,
+      "order": "8ea1f9db-00c6-4b3c-b235-8c4521b1bfde",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740998"
+    },
+    "lost_receipt": {
+      "disposition": "allocated",
+      "event": "3c549d7c-9344-443d-944f-49fbfb2aa6a4",
+      "invoice": "6e8d9049-1ac2-45cb-b95b-a86f2a346fc5",
+      "journal": "a9c471e9-eeca-45a9-a4ab-7abad2c81952",
+      "reason": "exact"
+    },
+    "recovered": {
+      "disposition": "activated",
+      "environment": "provider_test",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "grant": "254bb5f1-2c00-4920-9309-8bf8c83ba195",
+      "integration": "306316343539947312665276988854207781673",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "line": 1,
+      "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+      "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+      "provider": "paystack",
+      "scope": {
+        "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+        "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+        "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+        "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+        "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+        "reserve_business": null,
+        "subject": "environment",
+        "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+      },
+      "transaction": "9007199254740994"
+    }
+  },
+  "rollback_and_checkpoint": {
+    "ambiguous_ref": "veni-7cd0cb61-7861-4540-a9ff-a65021c07ac4",
+    "held": [
+      {
+        "disposition": "scope_review",
+        "environment": "provider_test",
+        "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+        "grant": null,
+        "integration": "306316343539947312665276988854207781673",
+        "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+        "line": 1,
+        "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+        "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+        "provider": "paystack",
+        "scope": {
+          "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+          "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+          "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+          "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+          "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+          "reserve_business": null,
+          "subject": "environment",
+          "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+        },
+        "transaction": "9007199254740994"
+      }
+    ],
+    "provider_submissions": 6,
+    "rolled_back_effect": true
+  },
+  "sealed_restore": {
+    "fingerprint_sha256": "7de56295f5478ab24b86da4709c06d46305cd90c65abae7a0373283ca2f6dec4",
+    "immutable_payment": {
+      "disposition": "allocated",
+      "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+      "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+      "journal": "a67e87c3-ea20-4262-95e3-936b9e81eb36",
+      "reason": "exact"
+    },
+    "initial_activation": [
+      {
+        "disposition": "scope_review",
+        "environment": "provider_test",
+        "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+        "grant": null,
+        "integration": "306316343539947312665276988854207781673",
+        "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+        "line": 1,
+        "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+        "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+        "provider": "paystack",
+        "scope": {
+          "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+          "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+          "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+          "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+          "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+          "reserve_business": null,
+          "subject": "environment",
+          "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+        },
+        "transaction": "9007199254740994"
+      }
+    ],
+    "ledger": 24,
+    "recovered_activation": [
+      {
+        "disposition": "activated",
+        "environment": "provider_test",
+        "event": "869d0706-6bfb-4f88-9ebe-4d19137b5714",
+        "grant": "0aecf998-f33b-4fbd-96fe-5f3e9d8c6246",
+        "integration": "306316343539947312665276988854207781673",
+        "invoice": "b33073e9-3fcf-469f-ba7c-c22a1bc8dd2d",
+        "line": 1,
+        "order": "d5ebffcf-c020-4ac4-ba53-2f3665601f80",
+        "policy": "06ddf72b-d237-4bdf-ab04-79d84d3cf765",
+        "provider": "paystack",
+        "scope": {
+          "beneficiary": "0acb9578-724c-44ef-a7a9-6a5cfc5fef70",
+          "customer": "fe6d9fb9-9bb4-49c9-b28f-80aa317f9a20",
+          "organisation": "335c5851-aec8-42f1-84d7-a2b70a24966a",
+          "payer": "b5f4acde-e40d-4145-8f8c-685e936f48bc",
+          "performance_org": "57a13676-3ce5-412f-8a4e-e3fc23f2146a",
+          "reserve_business": null,
+          "subject": "environment",
+          "verification": "aafae0d6-b13d-430b-b77c-e9fa1c135e92"
+        },
+        "transaction": "9007199254740994"
+      }
+    ],
+    "refund_reservation": {
+      "cents": 20000,
+      "credit": "a8251a61-2968-431d-896e-711862425a1b",
+      "reference": "refund-7ee69d8d-a44e-4eeb-aa1b-2be44f57f5ef"
+    },
+    "rows_changed_by_replay": 0,
+    "tables": 76
+  },
+  "unapplied": [
+    {
+      "disposition": "unapplied",
+      "event": "3ce77061-2f6c-4912-8ca3-24fc50278fdf",
+      "invoice": null,
+      "journal": "93ed6eb5-60cd-4346-9f40-1ca30f44337b",
+      "reason": "late"
+    },
+    {
+      "disposition": "unapplied",
+      "event": "b5bb3b2a-960b-496d-80ff-d35409364939",
+      "invoice": null,
+      "journal": "41b1650d-55fb-4c70-ac6a-23f175800932",
+      "reason": "payer_review"
+    },
+    {
+      "disposition": "unapplied",
+      "event": "ecd65582-9111-4c0b-8cde-d5d1ad658d84",
+      "invoice": null,
+      "journal": "033cbc3a-11e4-4ad7-8d5e-e6bbcaffd7c5",
+      "reason": "amount_review"
+    }
+  ]
+}

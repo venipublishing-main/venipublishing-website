@@ -1,0 +1,86 @@
+{
+  "additional_infrastructure_cost_ZAR": 0,
+  "final_counts": {
+    "containers": 10,
+    "networks": 4,
+    "volumes": 16
+  },
+  "final_identical": true,
+  "historical_guard": [
+    {
+      "deltas": {
+        "containers": {
+          "added": [],
+          "removed": []
+        },
+        "networks": {
+          "added": [],
+          "removed": []
+        },
+        "volumes": {
+          "added": [],
+          "removed": []
+        }
+      },
+      "lane": "upgrade",
+      "phase": "before",
+      "unrelated_identical": true
+    },
+    {
+      "deltas": {
+        "containers": {
+          "added": [],
+          "removed": []
+        },
+        "networks": {
+          "added": [],
+          "removed": []
+        },
+        "volumes": {
+          "added": [],
+          "removed": []
+        }
+      },
+      "lane": "upgrade",
+      "phase": "after",
+      "unrelated_identical": true
+    }
+  ],
+  "primary": {
+    "fixture_ports_free": true,
+    "host_inventory": {
+      "containers": {
+        "added": 0,
+        "after": 10,
+        "before": 10,
+        "removed": 0
+      },
+      "networks": {
+        "added": 0,
+        "after": 4,
+        "before": 4,
+        "removed": 0
+      },
+      "volumes": {
+        "added": 0,
+        "after": 16,
+        "before": 16,
+        "removed": 0
+      }
+    },
+    "previous_review_checkout_at_original_commit": true,
+    "removed": {
+      "clean": {
+        "containers": 6,
+        "networks": 1,
+        "volumes": 2
+      },
+      "upgrade": {
+        "containers": 6,
+        "networks": 1,
+        "volumes": 2
+      }
+    }
+  },
+  "private_seed_files_removed": 6
+}
