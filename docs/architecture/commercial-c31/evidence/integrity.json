@@ -1,0 +1,300 @@
+{
+  "archive_sha256": "997cc65e9784511db51c2bd04af16881158ba1348efedcafd3e84ec6dd278ed2",
+  "classifications": {
+    "20260903070000_fixture_account_foundation.sql": "local-only bootstrap",
+    "20260903071048_revoke_handle_new_user_rpc_access.sql": "canonical",
+    "20260903072229_arcana_stage3_pilot_foundation.sql": "canonical",
+    "20261117160650_reserve_shared_tenant_core.sql": "canonical",
+    "20261117160716_reserve_shared_roles_audit.sql": "canonical",
+    "20261117160729_reserve_shared_rls.sql": "canonical",
+    "20261117160741_reserve_shared_business_settings.sql": "canonical",
+    "20261117160759_reserve_shared_bootstrap.sql": "canonical",
+    "20261117160810_reserve_shared_private_theme.sql": "canonical",
+    "20261117160831_reserve_shared_locations.sql": "canonical",
+    "20261117160843_reserve_shared_services.sql": "canonical",
+    "20261117160855_reserve_shared_staff_eligibility.sql": "canonical",
+    "20261119075047_reserve_shared_onboarding.sql": "canonical",
+    "20261119090000_performance_shared_foundation.sql": "canonical",
+    "20261119091000_performance_role.sql": "canonical",
+    "20261120024423_account_reserve_publish_decisions.sql": "canonical",
+    "20261120025136_account_direct_session_boundaries.sql": "canonical",
+    "20261128035823_commercial_billing_authority.sql": "commercial",
+    "20261128073142_commercial_verified_transfer.sql": "commercial",
+    "20261128094610_commercial_catalogue_orders.sql": "commercial",
+    "20261128131026_commercial_financial_journal.sql": "commercial",
+    "20261129041101_commercial_simulated_payments.sql": "commercial",
+    "20261129120121_commercial_entitlements.sql": "commercial"
+  },
+  "clean_populated_upgrade": {
+    "existing_table_fingerprints": {
+      "veni_billing.account": "8:950f866d62674e8e6e681506675ec9fef0a842f81d3105ed0776e88c1f6849f2",
+      "veni_billing.actor_grant": "2:6d720c4beadb076671eac505573b951ff0b6567d0653db06788966aa7c8c0d13",
+      "veni_billing.authority_event": "16:b080fe2666ca1861e1ba8d1deea388d57ae5cc7f23bffb99d844a5825d925754",
+      "veni_billing.dependent_beneficiary": "2:4bf8fa2e0d0aa2e3c85951f642dc5cc4a0ba06215c07c2d7ba044f0ce2e4d8b6",
+      "veni_billing.environment": "7:4513685b5a9a58e53c2a5c6d88a5c5a635f9aeee6b3bd09cd164c0b3d7d286aa",
+      "veni_billing.party": "14:4a0e43873fa74da7085828423d011e6474e37b1964afe7c8fadf8ab6e6910535",
+      "veni_billing.supplier": "5:9fd8d5c13b13e759088e6732b65c107aabdf2fd4a6b0b66e7e1e13715cf8af90",
+      "veni_billing.supplier_revision": "3:5ea15b5791eb12bd172a7d7d08af769fdfdb13f00f657ced42143c85237eb28d",
+      "veni_billing.transfer_mandate": "12:4449ac718af25b07e73f88ecad2e1ad1371840b236f38743927aa46f375dae63",
+      "veni_billing.transfer_outcome": "9:1d46cb5593c854790305adafcc5b094577acb93ffec0b1a6c5ee1e936636ad5b",
+      "veni_billing.transfer_proposal": "9:6c715e402dff5b20bcf796aab5293db077e7f6602491a9090bbb0ee20dcc7ebc",
+      "veni_entitlement.access_decision": "49:245624521aa792949b2cd4c93ec58a7cc852f098757d81608f2bc8b3404a1f7b",
+      "veni_entitlement.authority": "4:57bc6b8c56922c6cff4c65d7803a22334b5c184e4ff8e960d005b3fc11e2e475",
+      "veni_entitlement.consumption": "19:41718c30dd0c072cf98bc58c84d506b43428a2ea1b85fc15502a395d4e43beb9",
+      "veni_entitlement.contribution": "11:b0fcb9f1ffe3ed7da5f36a01342c1a1c6880314a9262c2c292489f0782f0d569",
+      "veni_entitlement.entitlement_grant": "13:ae7bfbae29b42d41c13f1accd16b0a74cce6d0239a6d5925c70338ea67386202",
+      "veni_entitlement.instruction": "6:88c20672bd15dd31b1f9139afdd0d4090e1986bd35efffc14c4e86d16f4e345f",
+      "veni_entitlement.lifecycle": "8:09e16dba7b24026130c0e398c0e2369d9972aec9076f22475171e9a73a19521e",
+      "veni_entitlement.paid_line_outcome": "12:393481cf92dc9db64170c1187189453a0d880fd727149aa54dafd69e6034d5fd",
+      "veni_entitlement.paid_recovery": "11:38b4a774f7b79367609971a8ebb1bcbb92562fc5d80ab61d4d4db29e2cb28df0",
+      "veni_entitlement.policy": "11:c3d7d66ab3b890b1e08d70ddaa13b3ab5845d40707a7481236aaf0a082a1731d",
+      "veni_finance.account": "40:c68532fb5346e3114edde75f3d60bc93b2e83b2d558b9ac56d53a9243a40409e",
+      "veni_finance.authority": "18:1b25cc1a9109c6ff3c48416f1a80f082c89968b105c6200c53f911f757cdbeab",
+      "veni_finance.book": "4:0ea46ca15f620ce91e9a7e9ce3c73824b7ea8f6b5c18d930c6550ca691d6b693",
+      "veni_finance.document": "41:31890bc87b638a1093c4b756d5d8d17b224a95264012e43c593c7d830736ab76",
+      "veni_finance.document_line": "42:2183df6e3a34d009c57623c2b40661f907f74bbfd625c5f898a43fb94f7bda68",
+      "veni_finance.entry": "91:6ca0c691b5184420fa7d588521fb90e5a06040a1cc14a591f04af367e1d8f311",
+      "veni_finance.evidence": "99:748bf6e5c285f9df7df1970de37fb75dbb1dc41a3f351e4460c1dc7320da97cc",
+      "veni_finance.exception": "10:e382a9ccb1281ec076838f5210d05a49ff2aa6326a906b2ce1d44de01c4ee453",
+      "veni_finance.legal_revision": "11:a7086389ca549e190da8ebc6a582cdd44cc326ef6e49398592d7bced38d303b4",
+      "veni_finance.operation": "87:d6e4270f84a46b406250535fe0cd259c63785943133c730fd34b1edcbeebbc8b",
+      "veni_finance.period": "4:dd5655ab91ee470ad24f5ed7a5efca0ad2e2a4d8149432fe92c08a3dd65030f1",
+      "veni_finance.period_close": "1:f8e18c1ce0ebdced3cf48e45b6d0c25d31434244b0b0c136ad836362aa0d2f1e",
+      "veni_finance.posting": "186:1cdea6bf25719b0a1bc4cdf27fe6527fac72c4354916443b5105db137a2bb232",
+      "veni_finance.reconciliation": "2:ee153b72303f6afd1a2cdbd19e3073a7760e8504c22c6a1b503155380f4737b8",
+      "veni_finance.reconciliation_item": "44:c2187a783fdccdc13a9cac3987799f807c1a95c84ecb4d8faf2eb3a1e76fa3c3",
+      "veni_finance.statement_batch": "2:4c8672addaf5e7422a50b2ae6e4c21c110116ef659c4b978188a3bbd41d5c3a2",
+      "veni_finance.statement_line": "43:49d00cecc454bdde1e97bfd306ba62a81cd73d9809ff8ff68129b63d12448eff",
+      "veni_orders.capability": "4:cc313ea9d19000210b9d24f9b580cf9c6b2aeadaef7d3b3dcf20c9c57e6807e6",
+      "veni_orders.offer": "25:96b65f5c9f66fa86ad58904cb3ddf9248f5f6b5a15e28d993cb40127e164f232",
+      "veni_orders.order_event": "44:90eb896f93d15d33ae844e50922cc39d88952ad2918968947073f4a5c9cf2219",
+      "veni_orders.order_line": "46:bfc71062f4a045390ea1a0cefe1019aa9884293e5495ceb59e8dcb8bb4ca8070",
+      "veni_orders.price_revision": "16:484114dac835a7b5e3f6115f66c21b53c4fc5f99aee5f0b1a3eeff8de7806c96",
+      "veni_orders.product": "3:faca4b125a7f3a6f11e55c2bc4b1eb0cb5d00be1e47d22ac33a5073d89e71bf0",
+      "veni_orders.promotion": "2:50b76b51804745a33c566311a0308b1897d5d520ff43ee9ca353c04ef85c2a6a",
+      "veni_orders.purchase": "44:cca27292d912315babd97bcc5601b73219ce2c5982f078e45e906370ebaf0802",
+      "veni_orders.release": "17:eafacbe02d0579633e6a4e15453db2d427546944ab9c68e669bf4fb8b8fdb3fe",
+      "veni_payment.allocation_instruction": "2:e368facffb848ae87d24a1dc0341c486fb2d69bf9c644b36190b322d01f9a5d4",
+      "veni_payment.attempt": "25:1f9d5f8aee6d82f7a1e720f14ee5c63b058fece47f2274d8ad0b505a2d981726",
+      "veni_payment.decline": "1:eb4f9560bee99a7d87111210f9fa686524ec874deeddc17ff74d1a403352e75b",
+      "veni_payment.dispatch_claim": "4:888c8c1a4e7d6ff4ac0dae786b0ebc42fdc172e67f63409206399fb1d1f5bf7a",
+      "veni_payment.effect": "21:397b4b7e73308d7fe3d116616caa2784e2a59fbf5710622849e38bcdc136c69f",
+      "veni_payment.event": "21:0febf0b99fe170cb13f3e0cba45c52908f05c5ca230a323292532eb0f3e54fb9",
+      "veni_payment.exception": "4:22ae011b7a5cefc525f6dacb82c53e0e2d1a044d38b0ead61eb0b2ce600e6f35",
+      "veni_payment.inbox": "25:23c5719029bd11c07ede5eabefe8a5485ca62efa69db38b54b643efd2dcb50f1",
+      "veni_payment.ingress_failure": "1:882d8b54a92ea5b9160ae5ea9677cce0dcdd003f5126cb5c7a0c194819767eb0",
+      "veni_payment.intent": "25:f0123a7129492dc62e59280f6daa64aa3dca82958c423bb3145db26e0102b44d",
+      "veni_payment.merchant": "2:8f8838ff6b822b8cca6938c544eaeb7dd4e8e6f113ebc9b62783c3c6a0838bb1",
+      "veni_payment.outbox": "50:1a7510f494bcd0c6e3e7cc3d1ffcdd3a80d560215e881dc043f7381a10b0a28d",
+      "veni_payment.provider": "2:5c4a72ca8178441d6194cb2942cdd388cf68cb378e76a2b0453a7787ddc9b4c2",
+      "veni_payment.refund": "2:b3222c615cd8f823387c7cbc864b77ec9c020fbcc5968b56fd413701563c6b5d",
+      "veni_payment.resolution": "2:342f021dfe619e1777debef67f20418ac7a2127a312348bfa839fd3fff05b18a",
+      "veni_payment.statement": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ledger": 24,
+    "original_ledger": 23
+  },
+  "dependency_chain": [
+    {
+      "accepted": "bdad69b50c4961d79c7d8121925d1270025870d4",
+      "commits": [
+        "d6707d64dd67ff7288be2c651316510df9ec789e",
+        "bdad69b50c4961d79c7d8121925d1270025870d4"
+      ],
+      "pr": {
+        "baseRefName": "main",
+        "baseRefOid": "5ca00bba76118fbf4e7ebdca60aec3e90f83bf5a",
+        "headRefName": "codex/c21-billing-authority",
+        "headRefOid": "bdad69b50c4961d79c7d8121925d1270025870d4",
+        "isDraft": true,
+        "number": 49,
+        "state": "OPEN",
+        "url": "https://github.com/venipublishing-main/venipublishing-website/pull/49"
+      },
+      "remediation": {
+        "20261128073142_commercial_verified_transfer.sql": [
+          null,
+          "58f3bc6c4247fe9a9c3c03a53532d438daa97f66023c80b10d9e77bee93f605e"
+        ]
+      },
+      "reviewed": "d6707d64dd67ff7288be2c651316510df9ec789e",
+      "stack_parent": "5ca00bba76118fbf4e7ebdca60aec3e90f83bf5a"
+    },
+    {
+      "accepted": "99c825574dd9bf53ca6e477944d32ce87c082318",
+      "commits": [
+        "5cc33cdf650dd71429c34c3e705fc7172ebf5ed8",
+        "b97e9091cf40a455330a1f0772af8e8918610ddd",
+        "99c825574dd9bf53ca6e477944d32ce87c082318"
+      ],
+      "pr": {
+        "baseRefName": "codex/c21-billing-authority",
+        "baseRefOid": "bdad69b50c4961d79c7d8121925d1270025870d4",
+        "headRefName": "codex/c22-catalogue-orders",
+        "headRefOid": "99c825574dd9bf53ca6e477944d32ce87c082318",
+        "isDraft": true,
+        "number": 50,
+        "state": "OPEN",
+        "url": "https://github.com/venipublishing-main/venipublishing-website/pull/50"
+      },
+      "remediation": {
+        "20261128094610_commercial_catalogue_orders.sql": [
+          "7f04c5ce77a55a2c32a5bd4e0f1625b5bfa4290088483e5dd0dc424a7388057a",
+          "9b5290a501d7a01cd0ba144341d9c3ce42f890e40fd84e5e70eb2237625fe56a"
+        ]
+      },
+      "reviewed": "b97e9091cf40a455330a1f0772af8e8918610ddd",
+      "stack_parent": "bdad69b50c4961d79c7d8121925d1270025870d4"
+    },
+    {
+      "accepted": "26bd1032bc0abae5b6e8d56098da91d4d3219c54",
+      "commits": [
+        "14055af366a396da4ceed692935eb8476d1ed244",
+        "5418e452fca9a9453da01d991e74cf8e52838bc9",
+        "26bd1032bc0abae5b6e8d56098da91d4d3219c54"
+      ],
+      "pr": {
+        "baseRefName": "codex/c22-catalogue-orders",
+        "baseRefOid": "99c825574dd9bf53ca6e477944d32ce87c082318",
+        "headRefName": "codex/c23-financial-journal",
+        "headRefOid": "26bd1032bc0abae5b6e8d56098da91d4d3219c54",
+        "isDraft": true,
+        "number": 51,
+        "state": "OPEN",
+        "url": "https://github.com/venipublishing-main/venipublishing-website/pull/51"
+      },
+      "remediation": {
+        "20261128131026_commercial_financial_journal.sql": [
+          "ca64b6fbb6c54feb7a3c8e728e75bf6b6b51f48411fc58e0c69dc1ab2e5e5d60",
+          "91661f2b1a3ad2b7163d3b66bf876b4e5c32f7a7067673e2bf500c20cc8b9929"
+        ]
+      },
+      "reviewed": "5418e452fca9a9453da01d991e74cf8e52838bc9",
+      "stack_parent": "99c825574dd9bf53ca6e477944d32ce87c082318"
+    },
+    {
+      "accepted": "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b",
+      "commits": [
+        "1aa70038cc231ab04e6e28c5fb4ebb1fdc35133f",
+        "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b"
+      ],
+      "pr": {
+        "baseRefName": "codex/c23-financial-journal",
+        "baseRefOid": "26bd1032bc0abae5b6e8d56098da91d4d3219c54",
+        "headRefName": "codex/c24-simulated-payments",
+        "headRefOid": "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b",
+        "isDraft": true,
+        "number": 52,
+        "state": "OPEN",
+        "url": "https://github.com/venipublishing-main/venipublishing-website/pull/52"
+      },
+      "remediation": {
+        "20261129041101_commercial_simulated_payments.sql": [
+          "74a107b39ce7340e6977fe74d7d80e32b096d0d21cf80b37648c8d0fe60987d5",
+          "b6390869982b0b91f4edbc3d04f8d4e8fc769257207ac3b5ee92edece0219433"
+        ]
+      },
+      "reviewed": "1aa70038cc231ab04e6e28c5fb4ebb1fdc35133f",
+      "stack_parent": "26bd1032bc0abae5b6e8d56098da91d4d3219c54"
+    },
+    {
+      "accepted": "7286329ebd36bb7370174de839fb6185c847eac1",
+      "commits": [
+        "7bf8a64b7ff86efad670d038a1a2d828e11c4da9",
+        "7286329ebd36bb7370174de839fb6185c847eac1"
+      ],
+      "pr": {
+        "baseRefName": "codex/c24-simulated-payments",
+        "baseRefOid": "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b",
+        "headRefName": "codex/c25-commercial-entitlements",
+        "headRefOid": "7286329ebd36bb7370174de839fb6185c847eac1",
+        "isDraft": true,
+        "number": 53,
+        "state": "OPEN",
+        "url": "https://github.com/venipublishing-main/venipublishing-website/pull/53"
+      },
+      "remediation": {
+        "20261129120121_commercial_entitlements.sql": [
+          "fb589a940d0cf803a293fd62dd3b7c14e4c108fea09855baa95ad75711bc483f",
+          "763b579b718e9bce14e6ad5b240565d56864802caf3bc85ed453db793525923a"
+        ]
+      },
+      "reviewed": "7bf8a64b7ff86efad670d038a1a2d828e11c4da9",
+      "stack_parent": "a0118a67f61c863d7d6d5e2bd37b83cbdd1e021b"
+    }
+  ],
+  "frozen_commit": "7286329ebd36bb7370174de839fb6185c847eac1",
+  "frozen_manifest": "96165a0ed1c8f8de2511c481d9c2a45cc3299a92ff60e2ed68febe3d71c92531",
+  "migration_count": 24,
+  "previous_evidence_files": 265,
+  "provider_migration": "20261130120000_commercial_provider_test.sql",
+  "upgrade_populated_upgrade": {
+    "existing_table_fingerprints": {
+      "veni_billing.account": "8:63efad07f28cc35bf1787edf922a48076deb0392af1a4bf89784b02f70f223c9",
+      "veni_billing.actor_grant": "2:b766853a05baebde03cf14163731c721bb590a777a70b687c40a72c5d6f68ea8",
+      "veni_billing.authority_event": "16:5179f86d0d7830b1fd16c2ce9cccb486317dde5eccfa73330a9e424d88f8c5e3",
+      "veni_billing.dependent_beneficiary": "2:57097212784d68056dcd05fa58feb421fdb7db547ac11c1f9633fd97a49517ba",
+      "veni_billing.environment": "7:66bd7e435f9300d86d69e8640c2d550830586f2f6682102ec2100c2384cec260",
+      "veni_billing.party": "14:154857a3c987a0233c9e3cdb3719ded5edeebe8b3c98105bbe9af5a0ebb0b345",
+      "veni_billing.supplier": "5:c5005a5cc65cbfc44f3c5aae34211aa982f6bf8f18bf96190dacd285403709e7",
+      "veni_billing.supplier_revision": "3:5a92cdd6ccab8ec61b5007125a51b72bea15c6289d17b89b961c4d088fbe68a8",
+      "veni_billing.transfer_mandate": "12:d9998676c0eb04c357d4359d53b07b8842b22ddec2ba68f2085f701422caf572",
+      "veni_billing.transfer_outcome": "9:2a6366de0d6d0797fc2d3a9148d01b64f932ff70c92a95cff5c6f76dde593a96",
+      "veni_billing.transfer_proposal": "9:ff20555635e69da3ded6f15b906e45f8e9b0e8788651ce76e8105f1a6ae5b55a",
+      "veni_entitlement.access_decision": "49:0fc7e6f791b6088fb9204761a4d5ed1b0525742fbfaad46e945ef6073a0503c9",
+      "veni_entitlement.authority": "4:91f59c59327e708ada3e1582ed1c4e35c3201f523e377fa468db703cba6bcc84",
+      "veni_entitlement.consumption": "19:962fd0cceed395196d8e0e20c084a92803e7ad186ce9019d84489955e4e562f4",
+      "veni_entitlement.contribution": "11:4719128ec25267a6712457e0aa02a0c9b5e55db92e4e25c18356f64f7ca0de04",
+      "veni_entitlement.entitlement_grant": "13:d1281940530804cb251c67ca2e3af39bcfb1ce691fe2d585bf5e0d2d3db3bbbf",
+      "veni_entitlement.instruction": "6:151960f3370fa3b9dba836395cb200ce8b5ce0db809af576961dd87afe2d67bd",
+      "veni_entitlement.lifecycle": "8:72965d64cfa7ffb46a6088d3da11cb55c52ebec39161a258bd56bd9456d76f79",
+      "veni_entitlement.paid_line_outcome": "12:3b7b03c646c4e5338389476e5f3a94cf02500d470fdc75b192c6709f31653858",
+      "veni_entitlement.paid_recovery": "11:226b62d1a2b48e0968a32f169e257b5222e4f098ec4788a2ddd5d92151616e5e",
+      "veni_entitlement.policy": "11:0d51bbac6c3e8caa71a650571a374f63ddf6dca7dcd81fb2b03a3219104b3c8d",
+      "veni_finance.account": "40:7cbdc9d86a74b5e57008e0ea6e808849fe0d370dccc90acc39adf5808ecce6b2",
+      "veni_finance.authority": "18:7f458a90993f1bfe74cac59e5bc37ab678808677e38cb01ce3e1f918b963a0c2",
+      "veni_finance.book": "4:13456bcea31d71e9be5d273e383751c8af091f5ef6ac1192644c87e5d9e47ff8",
+      "veni_finance.document": "41:fa34e6620c1f525b528a09f320ba70ec0e8e43d125c86a1b16761838ea87e1d5",
+      "veni_finance.document_line": "42:d4d2e45c02dbe11f3a096b83bedb0859a18306d437ac086e73240876c243da4f",
+      "veni_finance.entry": "91:766cdeedf09b3189bcb1745537e599f26a1c53e05e848b31b38c4041d93501f5",
+      "veni_finance.evidence": "99:031e00258f0ecf658423e9d20a0b5d7198f91540b13eb09497d188649c7239dc",
+      "veni_finance.exception": "10:718ab5d020ccadede3b51c68027d1f848d88522a5141140888aaf3cb8f017791",
+      "veni_finance.legal_revision": "11:7f4befdcf9a974311fb0064cd7ea48e4c30a9bd9b1bdb67fdacb524b95c48140",
+      "veni_finance.operation": "87:ca9663cc602f3b43c417b018f6ec1c7a78a0048fc9406c74255be2d19f90ffc5",
+      "veni_finance.period": "4:9d40ff9a6305de0ea93c32cce1af2fb8344e2981be5ec64ce8625c1fb9c959b9",
+      "veni_finance.period_close": "1:9da9c598bacb2fb6e49623e6ef1269e716633df26c6c2c23108f48ed280cbae6",
+      "veni_finance.posting": "186:149ce7a7677b725aa3b20401b481abb068cf4dc6c71afca98d91cbb984eb3b2a",
+      "veni_finance.reconciliation": "2:1259bd90c8569414ebee79f6c02b322c62051d08cd88903212e923309777b267",
+      "veni_finance.reconciliation_item": "44:13dfc119a8257bd8c8caca6ebcd67ab981bcb1ea2c36697cd86abef0c5317306",
+      "veni_finance.statement_batch": "2:c419fb7484d1e3475e9fb1026bdff7bd763d81c9df853381fb47020c621b5ebf",
+      "veni_finance.statement_line": "43:badb176a4ed3d2d97e12dda828a710fdc33fd32fcc09e87b82f418710a8afb4e",
+      "veni_orders.capability": "4:cc313ea9d19000210b9d24f9b580cf9c6b2aeadaef7d3b3dcf20c9c57e6807e6",
+      "veni_orders.offer": "25:6e55ede43e74acb9237523b9f1f7759b2b462d802d1f6bc38680814ad940dc86",
+      "veni_orders.order_event": "44:6cb2d1093ab18a80f2441b016095979fa3beb59d35bc702397e258ae76fe8d94",
+      "veni_orders.order_line": "46:7fc0a785f34e3aa0d846bc935f46981198448c4b0c802a317d7f2343c5ca7230",
+      "veni_orders.price_revision": "16:0c9f35f6f074514021be17e2c76724ab3e637def340af9210881f22e6bbc6f2e",
+      "veni_orders.product": "3:faca4b125a7f3a6f11e55c2bc4b1eb0cb5d00be1e47d22ac33a5073d89e71bf0",
+      "veni_orders.promotion": "2:a97f48ccf0d8180a64acd8e15c2b4c81519c8c703dcc1b911fc98e8453b28335",
+      "veni_orders.purchase": "44:0dc58dd41377654dd3b7ec617984879b9f4953dcf072fff0696b739255d826e2",
+      "veni_orders.release": "17:c1d858cc8c4f8f06aec11918f69214053a60a22c2690d477cc511e4ce2d9ad1b",
+      "veni_payment.allocation_instruction": "2:37785cef7593f01d79f91a379237bfe9705e2c0a620d3aadcb92a2042b5050ec",
+      "veni_payment.attempt": "25:e2fcbf9e035362d43f961bb691559579d2f4a523411296aa7dded6c9f35d1b78",
+      "veni_payment.decline": "1:8e5efa03e8c1edada81ce0141b0b0b1d4e5e3d549348a0efe897b256ef63e37f",
+      "veni_payment.dispatch_claim": "4:d1032c74956637e62e2dd3207bcc88aabe87e871f55a2fb2256e05a875d50177",
+      "veni_payment.effect": "21:84b0284c3126e78b25895d49afa36be29e7ebfa6a26499b667cce1c1656bcfe7",
+      "veni_payment.event": "21:3d1e0da09f0d28fde39a667857a14a7f83fc880a5d71936c74b7d3494a552621",
+      "veni_payment.exception": "4:4bb39e93f24c2fca58fac9866f28af874cff07b2de95d1c0c5336459d26b48c0",
+      "veni_payment.inbox": "25:0ec18cbafb1bef5addc4b6c98106816c427d980f0c30563beb338b328161b600",
+      "veni_payment.ingress_failure": "1:b614a3b1fa6a978528b87bf3f3e43d3403e8c468bc67e8faa392c91d50ce5fa4",
+      "veni_payment.intent": "25:ebf83043d6d053a7c52e5cf3225fca38d2a6485337ee7336698f601f170bc94b",
+      "veni_payment.merchant": "2:a6fc63dcc9efff26db6740ccb19275ecb6fe5866486331a3cd7c309b18146218",
+      "veni_payment.outbox": "50:159576d88d3770aba2c0230b0b8593a3da59ccfaf2da48643ad7b6e18e0e445e",
+      "veni_payment.provider": "2:b3ddd49f60a68eedd131445f48ade027db4a6b8c47519c101d1e1285edda45ba",
+      "veni_payment.refund": "2:16b3f789f45ef3ea2a34449b45ba3020f66529c5aa2f662a5e1111f60f201ff7",
+      "veni_payment.resolution": "2:5ca33fe11ce70782f1d9bc25092e370ac29349985ecf03dd821956e71d93b5c7",
+      "veni_payment.statement": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ledger": 24,
+    "original_ledger": 23
+  }
+}

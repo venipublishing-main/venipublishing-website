@@ -1,0 +1,1687 @@
+{
+  "baseline": {
+    "clean": {
+      "C23_R01_unsupported_denials": 18,
+      "C23_R01_waits": 22,
+      "conservation": {
+        "all_event_totals": [
+          {
+            "amount": 550100,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "economic_events": 12,
+            "kind": "capture"
+          },
+          {
+            "amount": 10000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "economic_events": 2,
+            "kind": "dispute"
+          },
+          {
+            "amount": 1550,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "economic_events": 1,
+            "kind": "fee"
+          },
+          {
+            "amount": 20000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "economic_events": 2,
+            "kind": "refund"
+          },
+          {
+            "amount": 198450,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "economic_events": 4,
+            "kind": "settlement"
+          }
+        ],
+        "books": [
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "credits": 1610100,
+            "currency": "ZAR",
+            "debits": 1610100,
+            "entries": 41,
+            "postings": 82,
+            "supplier": "535abe14-0639-4c01-89f9-9cb6e78d1b32"
+          },
+          {
+            "book": "3492d4fa-9667-47ab-b82e-1dde08c4cc55",
+            "credits": 800000,
+            "currency": "ZAR",
+            "debits": 800000,
+            "entries": 16,
+            "postings": 32,
+            "supplier": "50498098-70e1-43f4-86bd-c006d0228ee7"
+          },
+          {
+            "book": "a65fd792-e871-4518-80a8-486fe446abc6",
+            "credits": 0,
+            "currency": "ZAR",
+            "debits": 0,
+            "entries": 0,
+            "postings": 0,
+            "supplier": "5e5c6f96-b4bc-4deb-b871-d42b0e28cf14"
+          },
+          {
+            "book": "c6b585e1-22db-4ee7-a172-f1cae3859cde",
+            "credits": 653233,
+            "currency": "ZAR",
+            "debits": 653233,
+            "entries": 34,
+            "postings": 72,
+            "supplier": "4837f41a-8361-4f26-ae35-15777b0c9197"
+          }
+        ],
+        "collections": [
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "97bb3078-0a02-4a78-9024-393ae312bc1d",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "c9447131-4ded-4307-b710-54140703ec1b",
+            "event": "14156c88-ee9a-4812-a2fe-3bd681316026",
+            "instruction": null,
+            "invoice": "482d36f7-e6fa-497f-8637-729065507c67",
+            "journal": "8310d55e-92e7-4512-9d2c-4ed1ca6a8853",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "d216ef62-e944-4abf-8a15-1dd4ad2f1a94",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "a4e1d615-a851-4863-8796-0b3ed611f6a9",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "2e7e6fd8-bb16-4de4-876d-0f129edf972d",
+            "event": "1cd6cf38-00e7-420f-9cad-12b2b7859abf",
+            "instruction": null,
+            "invoice": "8ff1ffe4-8249-43cf-9cb6-89655c327f3c",
+            "journal": "291b4a69-e6a7-41d1-b523-630d91691a29",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "5aede727-69d7-49d2-adae-024e0967b9c9",
+            "reclass_entry": null,
+            "reference": "002f05f4-61d4-457b-bed4-485aff0290da",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "e4feb78e-e6e0-4a83-b5b2-5df486eac25d",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "9da4c9e4-24c4-4f1f-98ef-c9bb353067e2",
+            "event": "1ebd2374-2dc7-45ce-a122-627f7a40159a",
+            "instruction": null,
+            "invoice": "1a79bb6f-491b-41f4-a70b-e41a9b3b009d",
+            "journal": "8f7053bb-eae3-4487-aacc-d6cd58c8440a",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "6f5bafcc-c4e8-4ed6-be99-fbb640313608",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "43da1b40-cc7d-4e36-bc43-a78798484bd8",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "5f9f21fd-14ce-4d0f-8447-e0fc6d0414f9",
+            "event": "343d8663-dced-4ff4-8f29-73673689c07b",
+            "instruction": null,
+            "invoice": "13f20685-6035-40a0-aa05-ea1eac7a19ef",
+            "journal": "376d54e4-c48e-42be-b0de-9632d55e2dd3",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "70a8cb3b-0a62-43a1-8417-cb30b388ce6c",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "93c22686-72c6-41ad-8ad1-f5c8fa6bd1e4",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "c664b1cb-611c-4d20-bda9-833b2405fd7a",
+            "event": "3640da80-f53d-4be2-b7d7-88aec27bfb74",
+            "instruction": null,
+            "invoice": "eac64843-b0c9-45b6-b9f5-a7df39d04616",
+            "journal": "4eb91076-a9fc-4511-a39e-4f071e70a86b",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "0d08a0bd-b24d-4611-a42c-270c7e86d223",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "a32186f4-a0c2-43ba-b6c5-f1c706d4d8c3",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "153cbdea-acaf-487f-81ac-06f3ed95cecb",
+            "event": "6247abb6-c9c6-4941-9acf-7eb9927cc3be",
+            "instruction": null,
+            "invoice": "eaa126cb-2af4-41e3-92fb-d77218fac6a1",
+            "journal": "c953fc73-2f26-41e2-85c2-62af48e0bd8d",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "5aede727-69d7-49d2-adae-024e0967b9c9",
+            "reclass_entry": null,
+            "reference": "658dbed0-e133-491d-8aae-2e487c5831a1",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 30000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "unapplied",
+            "consumed_job": "6632b69e-c84b-41b6-85bd-f66739f6d2e6",
+            "currency": "ZAR",
+            "disposition": "reviewed",
+            "economic_id": "6161acac-872e-4ddd-a56c-3eb88fccf7f2",
+            "event": "7a12ae80-d3ab-41ab-99ce-60ab213002a5",
+            "instruction": "1e31bab7-c315-45a3-940c-986990397a49",
+            "invoice": "ddc8641e-6d79-4e44-8cd0-817fb187e645",
+            "journal": "7b117329-f17c-4a9f-abca-c6d3d463da05",
+            "kind": "payment_unapplied",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": null,
+            "reclass_entry": "21e4eeda-49ed-43df-9a7f-6138e0ee9b5f",
+            "reference": "b0be1cb7-14fc-4e7f-9309-cdb7707e1c9c",
+            "reviewed": "1e31bab7-c315-45a3-940c-986990397a49",
+            "reviewed_journal": "4e3e6082-1f83-411f-84fa-9094734f043a"
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "fbfca3cc-711e-4ab1-9dae-7a8ad87c55a3",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "3c2fb594-3a26-44c5-a5f9-4708e8245393",
+            "event": "7f6d14a7-98c9-4b02-8be2-6813d6713d4d",
+            "instruction": null,
+            "invoice": "10b258a7-9f5a-45ec-a582-588868b70f67",
+            "journal": "f86567db-0605-4c45-8875-b3f655b3be78",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "0806888a-857d-4ecb-8cd2-186744e419ce",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 20000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "unapplied",
+            "consumed_job": "8fe79b0d-7f9c-4a34-9696-c2c134360c05",
+            "currency": "ZAR",
+            "disposition": "reviewed",
+            "economic_id": "fd3be87b-8980-4a55-b390-e22feb81a51c",
+            "event": "8302383c-e8ba-4f06-b96e-60f987a1b5d9",
+            "instruction": "c71a0516-7528-4983-bd97-412ffec1d83e",
+            "invoice": "ddc8641e-6d79-4e44-8cd0-817fb187e645",
+            "journal": "20ad9c6c-dbb7-467a-aa96-0ad336d4aa3a",
+            "kind": "payment_unapplied",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": null,
+            "reclass_entry": "95ccc5c7-91f6-49ed-8a35-12dc308fc624",
+            "reference": "6a4352d3-0f2b-4faf-ba1e-5ad77c3baa75",
+            "reviewed": "c71a0516-7528-4983-bd97-412ffec1d83e",
+            "reviewed_journal": "a5a0cc79-ebed-4c0b-ac48-50101112d2f3"
+          },
+          {
+            "amount": 100,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "unapplied",
+            "consumed_job": null,
+            "currency": "ZAR",
+            "disposition": "suspense",
+            "economic_id": "aef01237-3c3a-47a2-a087-eb8986706db8",
+            "event": "a1b7211e-86ba-485c-bf11-528e340ff1aa",
+            "instruction": null,
+            "invoice": null,
+            "journal": "2a89fd84-7eac-4cf2-ae9a-98e24b0e7e34",
+            "kind": "payment_unapplied",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "4b289e3d-2192-4ec9-ab7b-fc35520b7a0b",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 100000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "a8358cdc-584d-4952-955a-382bfd5be96e",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "de2e10e9-d2e8-4148-b5d4-8115ab1242cb",
+            "event": "d580e667-91f8-4502-b11d-98b06e3948bd",
+            "instruction": null,
+            "invoice": "fc650162-4d6c-48f3-98e0-d43c84d90082",
+            "journal": "ace3aef0-cb30-4019-b1fa-db20098d1d24",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "dc4109c6-1649-403a-b795-84e30de9fca0",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "classification": "allocated",
+            "consumed_job": "5fbcaf3d-b0e4-4f80-aba4-7638730c45d3",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "fbf91512-33c8-4d15-a0a9-de1e34fd2f15",
+            "event": "f5f388c0-b4af-41b9-853d-d8514a2f603c",
+            "instruction": null,
+            "invoice": "658d1c61-ac16-4c28-89eb-13617eb9a89f",
+            "journal": "ae527bfc-9816-40b9-9563-d006dff8bb86",
+            "kind": "collect",
+            "merchant": "9a44d1c0-b338-46ab-a106-6d4a43a44740",
+            "payer": "a8fa9c15-7436-45b6-86b3-7910c6cd827f",
+            "reclass_entry": null,
+            "reference": "94497983-f584-4c2a-8717-bb90b6f70649",
+            "reviewed": null,
+            "reviewed_journal": null
+          }
+        ],
+        "disposition_minor": {
+          "direct": 500000,
+          "reviewed": 50000,
+          "suspense": 100
+        },
+        "funded_positive_lines": [
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "10b258a7-9f5a-45ec-a582-588868b70f67",
+            "invoice_total": 50000,
+            "latest_review": "financial_review",
+            "original_case": "79d7bd05-ec3e-422f-9981-dc2e82192380",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "3c18c73c-9a88-436a-a79a-8737d9d8a57e",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "missing_policy",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "13f20685-6035-40a0-aa05-ea1eac7a19ef",
+            "invoice_total": 50000,
+            "latest_review": "missing_policy",
+            "original_case": "626fbb95-fdb9-482d-9e8e-8ecfde0d65d9",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "86a1b453-1b4d-4737-b57d-49316469a721",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "1a79bb6f-491b-41f4-a70b-e41a9b3b009d",
+            "invoice_total": 50000,
+            "latest_review": "expired_policy",
+            "original_case": "bcd12fc0-06f3-428d-a890-6c9c5ce065a2",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "ea297967-e623-4ba7-8ce3-460b767e6bc1",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "92770633-11f8-4018-bd73-669314ad24fe",
+            "invoice": "482d36f7-e6fa-497f-8637-729065507c67",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "156f0bf9-d328-4d18-8186-cd6e02285c05",
+            "original_grant": "92770633-11f8-4018-bd73-669314ad24fe",
+            "position": 1,
+            "purchase": "e86d3a00-03ee-4b3e-9813-f57ba6cccc9d",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": "0ed0bfdf-09c4-43da-8426-904ac52c7cc5",
+            "invoice": "658d1c61-ac16-4c28-89eb-13617eb9a89f",
+            "invoice_total": 50000,
+            "latest_review": "activated",
+            "original_case": "c9dbec15-e56f-4d01-9f9b-6d3ecc973c8a",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "cffd9db6-96f5-4e56-a10f-31f10956cf84",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "cb70c3c7-abcf-4ebf-be8e-e3f5485220ee",
+            "invoice": "8ff1ffe4-8249-43cf-9cb6-89655c327f3c",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "10b5a48d-76b5-4502-952f-f1b0b3cd05df",
+            "original_grant": "cb70c3c7-abcf-4ebf-be8e-e3f5485220ee",
+            "position": 1,
+            "purchase": "3df16d53-b565-4902-993c-885def12ac3b",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "137b23d2-0383-4471-a938-35ba46cbaff0",
+            "invoice": "ddc8641e-6d79-4e44-8cd0-817fb187e645",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "db4d128a-a32c-49a2-a495-31161395ae14",
+            "original_grant": "137b23d2-0383-4471-a938-35ba46cbaff0",
+            "position": 1,
+            "purchase": "24239da9-143e-420a-b629-56c0ead25863",
+            "sources": 2,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "e25f78b7-cb17-4cb9-b25e-8654f7cd507d",
+            "invoice": "eaa126cb-2af4-41e3-92fb-d77218fac6a1",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "221b6def-e084-445a-9493-f30e7db050db",
+            "original_grant": "e25f78b7-cb17-4cb9-b25e-8654f7cd507d",
+            "position": 1,
+            "purchase": "1f72f76c-7810-4c40-a2b8-1624ebf3f38c",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "eac64843-b0c9-45b6-b9f5-a7df39d04616",
+            "invoice_total": 50000,
+            "latest_review": "financial_review",
+            "original_case": "b648f1a8-e213-49ba-a3a9-6292cdeaaf27",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "e14d12f3-1776-4057-a280-6bb72fd4484c",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "scope_review",
+            "funded": 100000,
+            "grant_id": "8581e281-4b1e-45a2-ae91-41b760f63f57",
+            "invoice": "fc650162-4d6c-48f3-98e0-d43c84d90082",
+            "invoice_total": 100000,
+            "latest_review": "existing_revoked",
+            "original_case": "a1e1351e-3032-4a75-a3ab-a85fb7b93e9d",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "7a26bcbd-ecaf-480e-9ed6-3d87f0c7d12c",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "2f3d2b81-6b27-4608-afaa-a1f123b6cb0b",
+            "disposition": "activated",
+            "funded": 100000,
+            "grant_id": "3c28a2cb-6a87-4742-bbe0-4662980beb2b",
+            "invoice": "fc650162-4d6c-48f3-98e0-d43c84d90082",
+            "invoice_total": 100000,
+            "latest_review": null,
+            "original_case": "35d23d17-7a19-440e-b789-74676b3d29a0",
+            "original_grant": "3c28a2cb-6a87-4742-bbe0-4662980beb2b",
+            "position": 2,
+            "purchase": "7a26bcbd-ecaf-480e-9ed6-3d87f0c7d12c",
+            "sources": 1,
+            "total_minor": 50000
+          }
+        ],
+        "gross_minor": 550100,
+        "imbalances": []
+      },
+      "gotrue": "public.ecr.aws/supabase/gotrue:v2.198.0",
+      "journal": {
+        "credit": 1744100,
+        "debit": 1744100,
+        "entries": 44,
+        "postings": 88
+      },
+      "payment_unsupported_denials": 9,
+      "payment_waits": 12,
+      "postgres": "17.11",
+      "postgrest": "PostgREST 16.5",
+      "previous_commercial_groups": 37,
+      "prior_recovery": {
+        "check": "targeted_complete",
+        "evidence": {
+          "original_receipts": 5,
+          "paid_grants_created_by_recovery": 1,
+          "scenarios": 12
+        }
+      },
+      "supabase_cli": "2.122.0"
+    },
+    "upgrade": {
+      "C23_R01_unsupported_denials": 18,
+      "C23_R01_waits": 22,
+      "conservation": {
+        "all_event_totals": [
+          {
+            "amount": 550100,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "economic_events": 12,
+            "kind": "capture"
+          },
+          {
+            "amount": 10000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "economic_events": 2,
+            "kind": "dispute"
+          },
+          {
+            "amount": 1550,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "economic_events": 1,
+            "kind": "fee"
+          },
+          {
+            "amount": 20000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "economic_events": 2,
+            "kind": "refund"
+          },
+          {
+            "amount": 198450,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "economic_events": 4,
+            "kind": "settlement"
+          }
+        ],
+        "books": [
+          {
+            "book": "00ea0185-e2d4-46a7-9e70-7c30483b5602",
+            "credits": 0,
+            "currency": "ZAR",
+            "debits": 0,
+            "entries": 0,
+            "postings": 0,
+            "supplier": "e0502d91-82a1-4579-a209-fe075ba3f05b"
+          },
+          {
+            "book": "0d646678-d91b-4d29-92e1-28474bfd0a43",
+            "credits": 653233,
+            "currency": "ZAR",
+            "debits": 653233,
+            "entries": 34,
+            "postings": 72,
+            "supplier": "f4db1978-2835-4593-85ce-b6d91be499fe"
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "credits": 1610100,
+            "currency": "ZAR",
+            "debits": 1610100,
+            "entries": 41,
+            "postings": 82,
+            "supplier": "afe1a2be-8a82-44a6-a3f7-0f3319a8ed0d"
+          },
+          {
+            "book": "b880ab07-f1c0-4688-a263-bc8c411b91e6",
+            "credits": 800000,
+            "currency": "ZAR",
+            "debits": 800000,
+            "entries": 16,
+            "postings": 32,
+            "supplier": "3021ddec-8a18-498c-9260-22428e3bda56"
+          }
+        ],
+        "collections": [
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "050560ca-8662-4f77-af8a-77c187e0f073",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "9c9100e9-9b63-4c13-85bd-a296093cb3e6",
+            "event": "2cba828e-83ca-45a2-a229-b1acc4728c63",
+            "instruction": null,
+            "invoice": "27ae2a1f-56fe-4ad6-b0b3-454cc5430d59",
+            "journal": "37b26a4a-ac1b-4d05-84fe-0edc9bfeeca3",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "fd8bf843-b8f0-44f8-bfe4-5d323cea80dc",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "3dac992d-1b8c-44d5-9a8a-1f473acf3f4d",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "4e01aa32-2344-4998-a574-d007aed54b7e",
+            "event": "50106c32-7284-4098-bb56-73dd28b08aea",
+            "instruction": null,
+            "invoice": "b0661921-cf9d-4e79-9bbd-23ce343eb14e",
+            "journal": "bbb64fc0-b669-4038-8fca-db4dec5a19c7",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "16ad7f15-a45e-4fea-96b6-ac393bcc4fdb",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "a505497f-d7e2-4337-8025-7579842f46db",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "d583bd04-3462-479f-9325-85d38633cd1b",
+            "event": "60d46852-84f7-42d8-8960-549bf862777e",
+            "instruction": null,
+            "invoice": "69259a4a-0dad-442c-9794-1f21b69e96b7",
+            "journal": "95ae08c7-1cac-45f1-8754-61db15414c0a",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "f6064903-0f7c-417a-a6ea-9ebe6c35519f",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 30000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "unapplied",
+            "consumed_job": "b051d3c6-fe92-445d-8216-822c9490517c",
+            "currency": "ZAR",
+            "disposition": "reviewed",
+            "economic_id": "de167387-871d-43ea-9ba7-12a53a12e470",
+            "event": "6a81ffbd-b861-4008-bd96-f62964adfcc4",
+            "instruction": "6ceda85b-f0bd-4986-aa40-d5ae770ad467",
+            "invoice": "909b0782-97e9-4b30-893b-424cc60511f5",
+            "journal": "39399e46-5823-4562-831e-c87d1ea82f57",
+            "kind": "payment_unapplied",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": null,
+            "reclass_entry": "7bf2a019-ebee-48e3-9e84-9c00274d7015",
+            "reference": "a696c28a-52b1-43bd-9907-1ad1a74d1c40",
+            "reviewed": "6ceda85b-f0bd-4986-aa40-d5ae770ad467",
+            "reviewed_journal": "bd79dfb1-1770-4846-a62a-416a3970e5e6"
+          },
+          {
+            "amount": 100,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "unapplied",
+            "consumed_job": null,
+            "currency": "ZAR",
+            "disposition": "suspense",
+            "economic_id": "45661c44-247a-43ae-ad5c-a89522e0460f",
+            "event": "72faf537-6667-402f-b4f5-0a98bb20cf8b",
+            "instruction": null,
+            "invoice": null,
+            "journal": "5df0e0a4-aa05-45da-bf4a-346895767b89",
+            "kind": "payment_unapplied",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "33c4f23f-7a03-411f-8557-bff892e8152c",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "954966d0-4d72-4f1c-818e-f8e4fbfab580",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "363a8dfb-85d6-4263-a19c-be373866dee7",
+            "event": "7328522b-43f0-4054-a2a2-ced9e603058e",
+            "instruction": null,
+            "invoice": "e531bf59-78e9-416d-94ae-df5227b2e55f",
+            "journal": "0de7c3ea-fa3b-4916-91ed-a6b0a708afe8",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "e5574b32-087f-45d2-8811-056803b55fd6",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "0e79551c-10b0-4fc6-9766-0598932fcd5b",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "d34daa2d-fdd9-45d1-a4b1-0f5dc727a1e7",
+            "event": "745afe24-f0f8-4cc1-a1c5-c971a8474015",
+            "instruction": null,
+            "invoice": "e0913fe8-e924-4817-8bd4-ca5df32e25a0",
+            "journal": "370643e4-ef49-4607-a5ed-487c147adb1d",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "3c8b01d8-c2f8-4b4b-b9a3-42baade9f473",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 100000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "e94f1abf-2610-4d53-ad83-3822b99449c9",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "4076c660-750d-4d5e-a9cd-15fad9d0cca4",
+            "event": "85752516-01ce-41fd-ae2f-865b0233412b",
+            "instruction": null,
+            "invoice": "6cb11e87-e02b-47d4-9640-5027fd550ce6",
+            "journal": "a55b8241-9d8c-4a53-b9f1-8a89433e8b0c",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "62cc1f56-6f44-4e30-9c65-838d5e11044a",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 20000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "unapplied",
+            "consumed_job": "e005bab9-719e-4cd3-93f0-0f0071f217aa",
+            "currency": "ZAR",
+            "disposition": "reviewed",
+            "economic_id": "e53ff27e-8e3c-4bfb-9699-8ce90e2efcc1",
+            "event": "8f91c6c1-4b24-4fe5-a8f0-6e7984107d6c",
+            "instruction": "f090341c-366a-4147-9580-ee75bd24592a",
+            "invoice": "909b0782-97e9-4b30-893b-424cc60511f5",
+            "journal": "4ef4e88d-7dcb-4504-a0e6-01ab761c4d6b",
+            "kind": "payment_unapplied",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": null,
+            "reclass_entry": "48e7ca1c-30a9-4108-af45-3d457480ef02",
+            "reference": "79772721-7ab1-4227-860f-b15c761f85ac",
+            "reviewed": "f090341c-366a-4147-9580-ee75bd24592a",
+            "reviewed_journal": "d426a753-ae34-46d1-b139-622f9ffb57e0"
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "db374579-62f0-4d04-af61-05082551f0b1",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "b262e085-0803-4006-b229-0556b65aa135",
+            "event": "c5f673c6-ed25-4e93-9167-f2f84413e337",
+            "instruction": null,
+            "invoice": "c5e25d53-568b-407f-a661-bc9d342a7d50",
+            "journal": "ab39c7ac-1908-4a0d-8d90-96a6b8c94b87",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "019e1d5d-4a8a-43c7-b981-0eb53e330eec",
+            "reclass_entry": null,
+            "reference": "3b3a08ea-7474-46d3-9ca7-c354b323994b",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "8f9deeb6-6cb8-4b50-9ae3-808d662871f6",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "4c49d6c5-7b66-4dbf-bc66-94ba1ad42779",
+            "event": "cc216421-7e1e-4384-955a-670775d75406",
+            "instruction": null,
+            "invoice": "d66833a3-1254-4b21-ab42-274bd30b6610",
+            "journal": "3451b3d0-ce9f-4443-a498-8119d020cb07",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "d4cebd0a-1039-450f-8bb3-e1d5ebcc9400",
+            "reclass_entry": null,
+            "reference": "d625c855-5661-483d-a761-7ce703376b97",
+            "reviewed": null,
+            "reviewed_journal": null
+          },
+          {
+            "amount": 50000,
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "classification": "allocated",
+            "consumed_job": "4d11bf4d-58a3-468d-b129-57111abbaffb",
+            "currency": "ZAR",
+            "disposition": "direct",
+            "economic_id": "c241bf55-9807-4e0f-b871-23cc61314dc9",
+            "event": "ce127aa5-d6c3-45cc-8b6d-38c5e9735d15",
+            "instruction": null,
+            "invoice": "0f646f72-48a2-4cc6-a97a-25ccc9c5be0f",
+            "journal": "140eae3a-6757-4c66-b108-8dca44793288",
+            "kind": "collect",
+            "merchant": "9c22609f-0561-4d0f-9c98-79431a61487b",
+            "payer": "d4cebd0a-1039-450f-8bb3-e1d5ebcc9400",
+            "reclass_entry": null,
+            "reference": "8cdc8b65-0b85-4318-a0de-f803517a321d",
+            "reviewed": null,
+            "reviewed_journal": null
+          }
+        ],
+        "disposition_minor": {
+          "direct": 500000,
+          "reviewed": 50000,
+          "suspense": 100
+        },
+        "funded_positive_lines": [
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "4a88cab2-dc08-42c9-9579-eee2aff0a34e",
+            "invoice": "0f646f72-48a2-4cc6-a97a-25ccc9c5be0f",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "147ba949-32c9-4fdc-90b6-a9f6ec4d0e60",
+            "original_grant": "4a88cab2-dc08-42c9-9579-eee2aff0a34e",
+            "position": 1,
+            "purchase": "b4175644-5c2f-4bd4-880c-047712776cf6",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "5b852356-09af-4967-9e1c-e6f93a570b49",
+            "invoice": "27ae2a1f-56fe-4ad6-b0b3-454cc5430d59",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "3d67c406-8114-4dc7-91b1-d3883d885b91",
+            "original_grant": "5b852356-09af-4967-9e1c-e6f93a570b49",
+            "position": 1,
+            "purchase": "fb49cbdb-7e82-4ed5-8cd0-3b19ec097102",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "69259a4a-0dad-442c-9794-1f21b69e96b7",
+            "invoice_total": 50000,
+            "latest_review": "financial_review",
+            "original_case": "a64ec641-323b-42ea-80cf-971bda11cc72",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "a98f5f25-b4d0-4bac-8e50-e805265f5afb",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "scope_review",
+            "funded": 100000,
+            "grant_id": "36b15335-a97d-4672-81e9-33dc10029701",
+            "invoice": "6cb11e87-e02b-47d4-9640-5027fd550ce6",
+            "invoice_total": 100000,
+            "latest_review": "existing_revoked",
+            "original_case": "505f29d6-b118-45ac-a49e-17b94b776322",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "7ed12297-aff2-4599-a42d-5d8c8c19741d",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "activated",
+            "funded": 100000,
+            "grant_id": "f23b43d2-9e16-45b8-9c23-6cb97f9c892f",
+            "invoice": "6cb11e87-e02b-47d4-9640-5027fd550ce6",
+            "invoice_total": 100000,
+            "latest_review": null,
+            "original_case": "6c1c1385-7c72-4a53-82d0-f182bcec6a7b",
+            "original_grant": "f23b43d2-9e16-45b8-9c23-6cb97f9c892f",
+            "position": 2,
+            "purchase": "7ed12297-aff2-4599-a42d-5d8c8c19741d",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "222ff386-9089-443b-be14-41dedd30d815",
+            "invoice": "909b0782-97e9-4b30-893b-424cc60511f5",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "8c70788e-0616-472c-8719-d80925c0ce8b",
+            "original_grant": "222ff386-9089-443b-be14-41dedd30d815",
+            "position": 1,
+            "purchase": "b1908f49-3fd7-4d03-96af-ca373d876aef",
+            "sources": 2,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "missing_policy",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "b0661921-cf9d-4e79-9bbd-23ce343eb14e",
+            "invoice_total": 50000,
+            "latest_review": "missing_policy",
+            "original_case": "d246a55e-1c6a-453f-aa8d-96017af525cc",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "e30053d6-d7ae-46ea-8653-5302c7203d41",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": "2961f416-d740-4eca-b837-d90f7b51425c",
+            "invoice": "c5e25d53-568b-407f-a661-bc9d342a7d50",
+            "invoice_total": 50000,
+            "latest_review": "activated",
+            "original_case": "7df121af-90df-4d15-add3-34ad8ab94834",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "4ed1c2da-9374-41ad-aebc-702c25c55467",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "activated",
+            "funded": 50000,
+            "grant_id": "85ab4617-e7ce-4446-b982-b0b8638e7660",
+            "invoice": "d66833a3-1254-4b21-ab42-274bd30b6610",
+            "invoice_total": 50000,
+            "latest_review": null,
+            "original_case": "00e21ce2-5634-47af-8355-a69b18102483",
+            "original_grant": "85ab4617-e7ce-4446-b982-b0b8638e7660",
+            "position": 1,
+            "purchase": "3836375c-d069-4c9b-b77d-da7557b60a86",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "e0913fe8-e924-4817-8bd4-ca5df32e25a0",
+            "invoice_total": 50000,
+            "latest_review": "financial_review",
+            "original_case": "fc601e18-5cc3-41f7-bbf1-356a0c76b16e",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "00354961-14ef-43df-bd33-94e2164dbbc9",
+            "sources": 1,
+            "total_minor": 50000
+          },
+          {
+            "book": "4376580c-f253-417f-b944-9cd4d97135bd",
+            "disposition": "scope_review",
+            "funded": 50000,
+            "grant_id": null,
+            "invoice": "e531bf59-78e9-416d-94ae-df5227b2e55f",
+            "invoice_total": 50000,
+            "latest_review": "expired_policy",
+            "original_case": "0190d5ae-9ac5-4219-ae32-c119eb9a7a60",
+            "original_grant": null,
+            "position": 1,
+            "purchase": "a98978a6-32dc-478c-b66b-fb33deb8ee15",
+            "sources": 1,
+            "total_minor": 50000
+          }
+        ],
+        "gross_minor": 550100,
+        "imbalances": []
+      },
+      "gotrue": "public.ecr.aws/supabase/gotrue:v2.198.0",
+      "journal": {
+        "credit": 1744100,
+        "debit": 1744100,
+        "entries": 44,
+        "postings": 88
+      },
+      "payment_unsupported_denials": 9,
+      "payment_waits": 12,
+      "postgres": "17.11",
+      "postgrest": "PostgREST 16.5",
+      "previous_commercial_groups": 37,
+      "prior_recovery": {
+        "check": "targeted_complete",
+        "evidence": {
+          "original_receipts": 5,
+          "paid_grants_created_by_recovery": 1,
+          "scenarios": 12
+        }
+      },
+      "supabase_cli": "2.122.0"
+    }
+  },
+  "cold24": {
+    "account": [
+      {
+        "gate": "reserve_grant_removed",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "performance_grant_and_workspace_survive",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "reserve_latest_refresh_400",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "performance_grant_removed",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "performance_latest_refresh_400",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "worker_denies_401",
+        "result": "PASS",
+        "subject": "A"
+      },
+      {
+        "gate": "performance_grant_removed",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "performance_latest_refresh_400",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "worker_denies_401",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "reserve_grant_and_refresh_survive",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "reserve_grant_removed",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "reserve_latest_refresh_400",
+        "result": "PASS",
+        "subject": "B"
+      },
+      {
+        "gate": "website_arcana_continuity",
+        "result": "PASS",
+        "subject": "all"
+      },
+      {
+        "gate": "temporary_sessions_closed",
+        "result": "PASS",
+        "subject": "all"
+      }
+    ],
+    "activation_recovery": [
+      {
+        "check": "logical_restore",
+        "evidence": {
+          "ledger": 24,
+          "replayed": 5,
+          "reviewed_replays": 2,
+          "sha256": "090db12ab4620d6f26264a0f8d47c7958760d599e4357114b799de6b2f42358e",
+          "tables": 63
+        }
+      },
+      {
+        "check": "targeted_complete",
+        "evidence": {
+          "original_receipts": 5,
+          "paid_grants_created_by_recovery": 1,
+          "scenarios": 12
+        }
+      }
+    ],
+    "commercial_assertions": [
+      "13 direct owner, unrelated person and same-person delegate Arcana private reading, card and journal boundaries",
+      "01 eight concurrent creates produced one personal account and one opening event",
+      "02 unrelated organisational accounts return empty scoped reads in both directions",
+      "clean installation; six direct and two delegated sessions retained; existing hook definition identical",
+      "pre-existing accounts, owners, manager, references, revisions and audit count preserved",
+      "03 bursar can update billing reference; authority administration, Performance workspace and athlete table denied",
+      "04 operational authority at both schools confers zero billing authority",
+      "R03 two separately bound schools: membership suspension in A and role removal in B affected only the corresponding environment",
+      "07 revoked viewer denied using the same live token; unrevoked viewer was read-only",
+      "C22 04-09 server totals, direct manager, two school bindings sharing coach, foreign supplier, unrelated/delegated actors, eight concurrent submissions, canonical retry and conflict",
+      "C22 01-03 exact inclusive start/exclusive end, nonoverlap, unpublished/future/expired/retired denial and immutable prior price and terms",
+      "C22 10-11 bounded quantity/currency/amount, aggregate limit, two-line tax and discount rounding, one concurrent redemption and atomic final-event failure/retry",
+      "C22-R01 both institutional products rejected paid and complimentary personal/dependent provisioning and orders; exact Reserve and Performance targets, cross-payer scope and synthetic positive capabilities verified",
+      "C22-R02 observed both lock orderings: committed deactivation denied waiting purchase; reassociation waited behind accepted purchase. Original and replacement receipts pinned different payers, organisations, Performance targets and verification for the same association ID",
+      "C22 13-14 complimentary zero consideration, verified personal dependent only, immutable history, unchanged entitlement, membership and role digests",
+      "C23 populated immutable orders preserved; installation created no journal, invoice, revenue or payment",
+      "L01 gross R500 retained, separate R15.50 fee, R484.50 bank; recognition only after synthetic fulfilment",
+      "L02 R100 paid credit and evidenced refund, R400 earned; concurrent R300 credits produced one note and one obligation reduction",
+      "L03 expired-order cash held as an unallocated liability, exception recorded, evidenced return balanced",
+      "L04 bounded complimentary evidence retained with zero journal, payment, revenue or grant",
+      "C23 historical beneficiary and legal snapshots, split synthetic tax credits, owner/manager/viewer reads and revoked/delegated/cross-payer denials",
+      "L06 deterministic variable allocations conserved; empty, unbalanced, orphan, cross-book, sealed and wrong-currency writes denied",
+      "L08 synthetic R30 bank removal linked to dispute loss after fulfilment; original R500 revenue retained",
+      "L05 unmatched, missing, duplicate, fee and currency mismatches remained recorded; exact statement reconciled in a new sealed batch",
+      "L07 lost invoice response recovered after period close; restore replay input captured",
+      "R01/R02 old direct-transfer path denied; missing and wrong mandate, parties, account and delegated sessions denied; cancel, reject, expiry, stale revision and unavailable parties closed without changing ownership; linked/banned recovery denied",
+      "R01 exactly one competing proposal pending; original owner and product roles preserved; waiting for genuine authentication to age",
+      "R01/R03 genuine aged direct token denied, fresh exact recipient accepted; concurrent acceptance and lost-response retry returned identical receipt; one owner revision, one immutable outcome, no product membership or role created",
+      "09 two typed dependent beneficiaries; no extra billing authority, product roles or entitlement grants",
+      "10 both genuine delegated product sessions denied on all four RPCs; anonymous and service role denied",
+      "12 invalid and stale operations preserved account revision and immutable history",
+      "11 Auth deletion detached the login, retained personal and organisation identities/history, and audited verified owner recovery",
+      "C22-R02 full personal and dependent receipts retained after payer Auth deletion and removal of original verification",
+      "C22 07/12 deleted personal buyer and logged-out organisational owner denied with original JWT, entire order receipt survived Auth deletion",
+      "C23 buyer Auth deletion retained the complete financial document, legal identity, journal and original dependent scope",
+      "revoked direct session refused with its original, unexpired access token",
+      "private tables under RLS and no client schema access, table ACLs or recovery execution"
+    ],
+    "entitlement_checks": [
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "partial_reviewed",
+      "adapter",
+      "concurrent_direct_capture",
+      "economic_replay_and_mismatch",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "fully_reviewed",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "rollback_and_personal",
+      "adapter",
+      "adapter",
+      "adapter",
+      "independently_attested",
+      "adapter",
+      "independently_attested",
+      "adapter",
+      "expiry_vs_adapter",
+      "adapter",
+      "independently_attested",
+      "independently_attested",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "revoke_vs_adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "independently_attested",
+      "adapter",
+      "adapter",
+      "adapter",
+      "adapter",
+      "entitlement_fixture_journal",
+      "immutable_lineage",
+      "financial_review",
+      "unchanged_operational_tables",
+      "logical_restore",
+      "complete"
+    ],
+    "financial_waits": [
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "two R300 collections on R500",
+        "snapshots": [
+          "5270:5270:",
+          "5270:5270:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "fee then settlement",
+        "snapshots": [
+          "5274:5274:",
+          "5274:5274:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "settlement then fee",
+        "snapshots": [
+          "5280:5280:",
+          "5280:5280:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "refunds linked to one credit",
+        "snapshots": [
+          "5290:5290:",
+          "5290:5290:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "competing fulfilment",
+        "snapshots": [
+          "5299:5299:",
+          "5299:5299:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "competing dispute compensation",
+        "snapshots": [
+          "5303:5303:",
+          "5303:5303:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "competing unallocated returns",
+        "snapshots": [
+          "5309:5309:",
+          "5309:5309:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "competing line credits",
+        "snapshots": [
+          "5312:5312:",
+          "5312:5312:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "revocation then financial command",
+        "snapshots": [
+          "5315:5315:",
+          "5315:5315:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "42501"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "financial command then revocation",
+        "snapshots": [
+          "5317:5317:",
+          "5317:5317:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "00000"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "statement insert then reconciliation",
+        "snapshots": [
+          "5320:5320:",
+          "5320:5320:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "00000"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "reconciliation then statement insert",
+        "snapshots": [
+          "5323:5323:",
+          "5323:5323:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "closure then posting",
+        "snapshots": [
+          "5327:5327:",
+          "5327:5327:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "P0001"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "posting then closure",
+        "snapshots": [
+          "5330:5330:",
+          "5330:5330:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "00000"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "fact then reconciliation sharing key",
+        "snapshots": [
+          "5336:5336:",
+          "5336:5336:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "reconciliation then closure sharing key",
+        "snapshots": [
+          "5340:5340:",
+          "5340:5340:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "closure then fact sharing key",
+        "snapshots": [
+          "5343:5343:",
+          "5343:5343:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "rollback",
+        "lock": "advisory",
+        "scenario": "same key after holder rollback",
+        "snapshots": [
+          "5345:5345:",
+          "5345:5345:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "00000"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "reconciliation then fact sharing key",
+        "snapshots": [
+          "5349:5349:",
+          "5349:5349:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "closure then reconciliation sharing key",
+        "snapshots": [
+          "5352:5352:",
+          "5352:5352:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "fact then closure sharing key",
+        "snapshots": [
+          "5355:5355:",
+          "5355:5355:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "23505"
+      },
+      {
+        "holder": 4496,
+        "holder_end": "commit",
+        "lock": "advisory",
+        "scenario": "newly committed evidence lookup",
+        "snapshots": [
+          "5356:5356:",
+          "5356:5356:"
+        ],
+        "waiter": 4502,
+        "waiter_sqlstate": "00000"
+      }
+    ],
+    "replay_logs": {
+      "entitlement-exercise.log": "848a512a0f465af89b0f4026e7fefc8702370ee1640fb58bf157cfe80c0164df",
+      "isolation.log": "bf570b635ed0d5386d6c6326786f95e227e3441f2363194cf8286ca2f9a8d7a7",
+      "orders.log": "555f740e24d1f4fc7a463a1bfbfccaa3b83f92e25417e1a71e659346b9621593",
+      "payments.log": "3465dc31ea0b7878ec688c14af7cb4cbb03b50ac5110b7f1fbe3c75497b12cce",
+      "r01.ndjson": "dbdb6995e500e83d5a0ba5fef81248852a898144c6cb24cb50d8b1b3aeade310",
+      "workerd.log": "3ce3faae909ac33c325b69aa2e014c42ed35964316379791e9666249afb2ac71"
+    },
+    "simulator_assertions": [
+      "forged, malformed, mismatched environment/merchant and extra fields rejected; digest-only quarantine",
+      "durable initiation, timeout, restart and authoritative lookup; duplicate deliveries/economic captures and out-of-order status",
+      "separate credit, reservations, ambiguous retention, proven decline release, partial refunds and source-linked dispute",
+      "R02 expiry and credit stop stale jobs; cancellation order proven; authorised late cash held; definitive decline proof and contradictory signed cash retained",
+      "R01 independent reviewer, cross-payer target, missing/forged/future and incorrect instructions denied; rollback, concurrent single-use and original receipt recovered",
+      "verified cancelled, expired, excess, wrong-payer and orphan money in suspense; separately reviewed reallocation and wrong-currency quarantine",
+      "transactional rollback and same inbox retry; all nine unsupported financial commands rejected",
+      "worker authority revocation, stale lease recovery and repeated same-reference submission with a single provider effect",
+      "restored five original order receipts, two original financial document hashes and original C2.3 issue receipt",
+      "R01 restored allocation receipt is byte-equivalent with original journal and typed outcome",
+      "full logical restore and replay. Temporary payment databases, archives and simulated provider removed."
+    ],
+    "simulator_journal": [
+      {
+        "credit": 1744100,
+        "debit": 1744100,
+        "entries": 44,
+        "postings": 88
+      }
+    ],
+    "simulator_lost_response": [
+      {
+        "acknowledged": true,
+        "credit": 1793100,
+        "debit": 1793100,
+        "entries": 45,
+        "financial_effects": 1,
+        "postings": 90,
+        "provider_requests": 1,
+        "reference": "6dd24ae8-ee08-4732-a0ee-af3ae81e10ee"
+      }
+    ],
+    "simulator_restore": [
+      {
+        "all_equal": true,
+        "content_digest": "23a10a6e4b138f8468e2b92040a86389d9de7ec8c15c260f8bb0c8af69a9487f",
+        "ledger": 24,
+        "receipt": {
+          "event": "23a531b2-b21a-433c-b170-e137da95a75a",
+          "journal": "aedd9218-460e-423d-84b4-190b98917218",
+          "status": "allocated"
+        },
+        "tables": 53,
+        "totals": {
+          "allocated": 350000,
+          "dispute": 1000,
+          "exceptions": 13,
+          "fee": 1550,
+          "gross": 810700,
+          "journal_mismatches": 0,
+          "refund": 20000,
+          "reviewed_allocation": 700,
+          "settlement": 48450,
+          "unapplied_at_capture": 460700
+        }
+      }
+    ],
+    "supervisor_tests": 9
+  },
+  "historical_17_to_24": {
+    "commercial_tables_empty": 76,
+    "delegated_visible": 0,
+    "direct_owner_visible": 4,
+    "operational_fingerprints": {
+      "auth.custom_oauth_providers": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.identities": "2:9839291714a2f93f4d66fa51b5aee669dea91dad2c998864c41df9c8efd5c44f",
+      "auth.instances": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.mfa_amr_claims": "3:3f3d275294e01356f8e7610d8394562f8aefe9b4b311f1e3e7282acbc610e5dd",
+      "auth.mfa_challenges": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.mfa_factors": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.mfa_recovery_code_sets": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.mfa_recovery_codes": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.oauth_authorizations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.oauth_client_states": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.oauth_clients": "1:4f20a68eb088d275d671382b145811bb68d13e27eb878cbeb73f96343d49f72b",
+      "auth.oauth_consents": "1:1cb981d339d1fccfac9217b22f6e6fe2448a75aa77313602f324c7794845a660",
+      "auth.saml_providers": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.saml_relay_states": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.schema_migrations": "84:603e4a56c737f3d9610ca500b18c80f11c4b3c6e3ffdcd57cd6f7d0a9515ffa4",
+      "auth.scim_tokens": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.scim_users": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.sessions": "3:0003876a09f00c92db4f42014ba18636f9110776cd58a338991f7ff61f13f73c",
+      "auth.sso_domains": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.sso_providers": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.users": "2:f9a4bb2f5d71377ce9c825c22f08141ad2b47fd1a06f13d3771dd3c4360a67cf",
+      "auth.webauthn_challenges": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth.webauthn_credentials": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.athletes": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.attendance_entries": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.attendance_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.divisions": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.organization_users": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.organizations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.permission_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.permission_overrides": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.role_assignments": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.scoring_rules": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.session_roster": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.sessions": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.sports": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.squad_memberships": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.squads": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.test_definitions": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance.test_results": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance_internal.oauth_clients": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance_internal.staff_invitation_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "performance_internal.staff_invitations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public.arcana_cards": "6:dd817e193fb9765e49da18cc2d60c953972ba887aa87e8bf9834af3d0a2ac1a3",
+      "public.arcana_journal_entries": "1:19ae260338b6fd7320493be96b0580f261da3eb1c409fcbab2df5822d83ce72e",
+      "public.arcana_reading_cards": "1:027aab6584ea94b6176425fa042e4a75f4b237f6eaeed24af3938519e506140a",
+      "public.arcana_readings": "1:c551ea06b02bc3d16dfce62f7ecb7dda125cf1c3b653d933df32a92582887183",
+      "public.entitlements": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "public.products": "3:84b24e11737a7654abb51fb5f89d69d3d8e2783ac46bb0b248f953e5f110f712",
+      "public.profiles": "2:692e64f88190779b62a456029cf83ef7b3e0310631eff0d6cc8248eedbf722bf",
+      "reserve.audit_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve.membership_roles": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve.memberships": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve.permissions": "53:8a01291b2af724a92bbe9381fc9021e55bb472cc59ae66f697332fa348d50bae",
+      "reserve.role_permissions": "132:2a6ceac205783be3ad1af9b37e1dbe88e5657cfc30fb785151020aa2dec6fdf9",
+      "reserve.roles": "4:f1605d30777954ad5df5cd5184e7f14ba83eaf8c911921a89cbf858daa9ccf45",
+      "reserve.tenants": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve.users": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.business_onboarding": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.catalogue_create_receipts": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.eligibility_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.eligibility_links": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.invitation_roles": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.invitations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.location_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.locations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.oauth_clients": "1:115ecc366c6b7f4f99aee289914e54f5143eef5ac1b10b6f7390af354a25be7c",
+      "reserve_internal.published_theme_assignments": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.service_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.services": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.settings_reference": "8648:e215f785dda70a4e7282aee4d3d1f643b5dc3cdd4fc50b024e586a2f6de5f79f",
+      "reserve_internal.staff_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.staff_members": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.tenant_bootstrap_requests": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.tenant_business_settings": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.tenant_business_settings_changes": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.theme_revision_events": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.theme_revisions": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reserve_internal.themes": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "veni_account_entitlements.organizations": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "veni_account_entitlements.reserve_businesses": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "veni_account_entitlements.reserve_publish_grants": "0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "operational_tables": 82,
+    "steps": [
+      {
+        "entries": 18,
+        "file": "20261128035823_commercial_billing_authority.sql",
+        "sha256": "ebc354286a9b6134ef13eff475d06249337df318c476344fb1bc5a98e6c0bf3b"
+      },
+      {
+        "entries": 19,
+        "file": "20261128073142_commercial_verified_transfer.sql",
+        "sha256": "58f3bc6c4247fe9a9c3c03a53532d438daa97f66023c80b10d9e77bee93f605e"
+      },
+      {
+        "entries": 20,
+        "file": "20261128094610_commercial_catalogue_orders.sql",
+        "sha256": "9b5290a501d7a01cd0ba144341d9c3ce42f890e40fd84e5e70eb2237625fe56a"
+      },
+      {
+        "entries": 21,
+        "file": "20261128131026_commercial_financial_journal.sql",
+        "sha256": "91661f2b1a3ad2b7163d3b66bf876b4e5c32f7a7067673e2bf500c20cc8b9929"
+      },
+      {
+        "entries": 22,
+        "file": "20261129041101_commercial_simulated_payments.sql",
+        "sha256": "b6390869982b0b91f4edbc3d04f8d4e8fc769257207ac3b5ee92edece0219433"
+      },
+      {
+        "entries": 23,
+        "file": "20261129120121_commercial_entitlements.sql",
+        "sha256": "763b579b718e9bce14e6ad5b240565d56864802caf3bc85ed453db793525923a"
+      },
+      {
+        "entries": 24,
+        "file": "20261130120000_commercial_provider_test.sql",
+        "sha256": "29842caa17eda511a1dd02a7db47fcf9f9dd3438941dea503e0398713594a6ff"
+      }
+    ],
+    "unrelated_user_visible": 0
+  },
+  "website_node_passes": 30,
+  "website_python_passes": 3
+}
