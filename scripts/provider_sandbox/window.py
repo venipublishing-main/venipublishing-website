@@ -1,0 +1,86 @@
+"""Private C3.2B manifest binding. The C3.2A distribution has no authorised manifest."""
+
+from hashlib import sha256
+from pathlib import Path
+from uuid import UUID
+
+from scripts.provider_test.contracts import Checkout, ContractError, require
+from scripts.provider_test.paystack import decode, matches
+from . import transport
+
+APPROVED_MANIFEST_SHA256 = None
+
+
+def bind(path: Path):
+    """The operator pins the expected digest independently in their approved private launcher."""
+    require(
+        transport.APPROVED_WINDOW is None
+        and matches(r"[a-f0-9]{64}", APPROVED_MANIFEST_SHA256),
+        "no authorised private manifest",
+    )
+    path = path.resolve(strict=True)
+    require(
+        path.name == "window.json"
+        and path.is_file()
+        and not path.drive.startswith(chr(92) * 2)
+        and not any((p / ".git").exists() for p in path.parents),
+        "private local manifest required",
+    )
+    with path.open("rb") as file:
+        raw = file.read(16385)
+    require(
+        len(raw) <= 16384 and sha256(raw).hexdigest() == APPROVED_MANIFEST_SHA256,
+        "manifest digest differs",
+    )
+    doc = decode(raw)
+    require(
+        set(doc)
+        == {
+            "environment",
+            "integration",
+            "run_id",
+            "starts",
+            "expires",
+            "reader_digest",
+            "writer_digest",
+            "claims",
+        }
+        and type(doc["starts"]) is int
+        and type(doc["expires"]) is int
+        and type(doc["claims"]) is list
+        and 1 <= len(doc["claims"]) <= 3,
+        "invalid manifest",
+    )
+    try:
+        require(
+            all(
+                isinstance(row, dict) and set(row) == {"reference", "payer", "minor"}
+                for row in doc["claims"]
+            ),
+            "invalid manifest claims",
+        )
+        run_id = UUID(doc["run_id"])
+        claims = tuple(
+            Checkout(row["reference"], UUID(row["payer"]), row["minor"])
+            for row in doc["claims"]
+        )
+    except (TypeError, ValueError, AttributeError):
+        raise ContractError("invalid private claim identifiers") from None
+    require(path.parent.name == str(run_id), "wrong evidence directory")
+    transport.APPROVED_WINDOW = transport.Window(
+        run_id,
+        path.parent,
+        doc["environment"],
+        doc["integration"],
+        doc["starts"],
+        doc["expires"],
+        doc["writer_digest"],
+        doc["reader_digest"],
+        claims,
+    )
+    try:
+        for claim in claims:
+            transport.validate_claim(transport.READ, claim)
+    except BaseException:
+        transport.APPROVED_WINDOW = None
+        raise

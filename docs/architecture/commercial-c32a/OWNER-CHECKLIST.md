@@ -1,0 +1,42 @@
+# Ian’s C3.2B decision checklist
+
+**Status on 1 December 2026 — awaiting owner authorisation.** This checklist describes future actions. All C3.2A testing used generated credentials on the local machine. Do not send key values, screenshots of keys, card details, raw provider bodies, checkout URLs or personal documents to the reviewer.
+
+## 1. Decide which merchant may run the test
+
+- [ ] Identify the authorised representative, actual South African legal seller and business structure. Record the proposed direct-sale product and seller of record. Use the precise dashboard category and retain a written classification or provider clarification if applicability is uncertain. A classification for Veni’s own software does not extend to another merchant’s payments or funds held for third parties.
+- [ ] Decide whether an existing owner-controlled SA test integration is suitable. If a new account is necessary, authorise registration and terms acceptance separately and perform both privately. Use truthful representative details. Review the current SA agreement, AUP, privacy and fees; retain date/version and the owner’s decision. A sandbox approval cannot authorise live activation. [Signup guidance](https://support.paystack.com/en/articles/2125634) · [SA merchant terms](https://paystack.com/za/terms)
+- [ ] Confirm **Test Mode**, ZAR and the exact integration identity in the dashboard. Record a private audit reference and redacted alias. Verify the provider has not configured a callback or webhook pointing at a live or unrelated service for this test. If a safe integration cannot be isolated, stop. Do not alter an existing integration’s settings as a shortcut.
+- [ ] Confirm R0, synthetic information, no bank link and no compliance upload. If access requires other conditions, leave the test on HOLD. [Activation guidance](https://support.paystack.com/en/articles/2125506) · [SA pricing](https://paystack.com/za/pricing)
+
+## 2. Authorise two secrets and take custody privately
+
+| Private password-manager item | Only provider permission | Only local operation |
+|---|---|---|
+| Veni / Paystack / ZA sandbox / dispatcher | Transactions Write | POST initialize for a committed synthetic claim |
+| Veni / Paystack / ZA sandbox / verifier | Transactions Read | GET verify for the same approved reference |
+
+- [ ] In the intended integration’s **Test Mode**, open Developers → API keys and create two separately named restricted keys. Check the actual permission summary for each, choose the shortest practical expiry, and reauthenticate privately if prompted. Ensure no customer-management, transfer, bank, balance, split, refund/dispute or other scope is selected. Record owner, integration, duty and expiry in the private custody record. The session window is at most one hour even if the dashboard expiry is longer. [Restricted key instructions](https://paystack.com/docs/developer-tools/api-keys/) · [Write includes read](https://support.paystack.com/en/articles/11633026)
+- [ ] Store each value directly in the existing private password manager. Keep clipboard history, cloud clipboard and session recording off; use the vault’s private entry/autotype facility where available. Clear any transient clipboard. No key belongs in command arguments, environment variables, shell history, SQL, source, browser application code, screenshots, evidence or support messages.
+- [ ] In a trusted, non-recorded local terminal, privately bind each key’s SHA-256 fingerprint to its own duty and the observed integration. Confirm the two digests differ. The operator bootstrap reads only an approved private manifest, with the run UUID, integration, expiry, two digests, the exact three-or-fewer immutable claims and a dedicated encrypted directory named for the run. Store that manifest outside Git, backups of disposable SQL, and shared evidence. A key prefix alone is insufficient. Rotate or revoke only these two sandbox credentials if exposure occurs.
+- [ ] Confirm the operator can enter the required key privately for each individual call and can revoke the keys at close. Direct user entry is required only on the trusted local terminal. No actual credential is needed for readiness review.
+
+## 3. Authorise the external window
+
+- [ ] Name Ian or another authorised stop operator, record the start/end time and identify the exact local candidate. Approve the two exact API operations, the Paystack-hosted test checkout in a private browser, and the then-current documented test instruments. No secret key or test card data enters the Website application.
+- [ ] Approve up to three store-assigned synthetic references at **R10.00 nominal each**, one initialization and up to four same-reference lookups apiece, within one hour. Authorise only the three cases in the [test matrix](READINESS.md). Receipt of any conflicting or incomplete security or merchant evidence ends the run for review. Actual amount transferred and incremental infrastructure spend must remain R0.
+- [ ] Have the operator verify the supplied private manifest binder and independently pin the exact manifest digest in the approved private launcher. Bind the accepted store connection to the disposable loopback database and its dedicated dispatch principal. The operator uses `dispatch_once` for writes and `observe_once` for reads, and preserves the same journal directory and claim store across restarts. The shipped binder has no authorised manifest digest. The real credential is requested only after the claim and local window checks pass. Do not attach a genuine verify result to the existing offline financial protocol.
+- [ ] Recheck the 25-entry ledger and bounds, current pinned system curl, TLS protections, isolated desktop trust store, and fixture-only data. Verify the run directory is new and contains only the approved private manifest. Verify it is local, BitLocker-protected and accessible only to the intended operator and trusted administrators. Record initial financial and entitlement fingerprints. Test the journal’s exclusive creation and local restart against dummy data before private entry.
+- [ ] Record the explicit decision **“C3.2B outbound sandbox window authorised”** with seller/integration alias, operator, approved build, cases, ceiling and expiry. Account setup or possession of keys alone does not authorise a transaction request.
+
+### Operator binding record
+
+The prepared [manifest binder](../../../scripts/provider_sandbox/window.py) reads an existing owner-only file named `<run UUID>/window.json`. Its exact fields are `environment` (paystack_za_test), `integration` (decimal string), `run_id` (UUID), `starts` and `expires` (integer UTC epoch seconds), `reader_digest`, `writer_digest` and `claims`. Each claim contains only the accepted store reference, synthetic payer UUID and integer `minor` (1000). The private launcher pins `APPROVED_MANIFEST_SHA256` from independent owner verification and calls `bind` once. The distributed value is empty. Never read an expected digest from the same untrusted input it is intended to verify.
+
+Use the existing `postgres_store(connect)` with the isolated fixed-principal connection carrying `veni_pt_dispatch`, never an administrator. Each claim commits before the HTTPS request. A fresh verifier process binds the same manifest and uses only the reader and journal. It needs no SQL writer. Preserve all attempt, receipt and unresolved-error records across a restart. Neither duty may call the raw TLS primitive directly.
+
+## 4. Stop and close
+
+Any certificate/hostname failure, redirect, unexpected cost, permission or scope error, live-domain response, unexpected merchant/payer/amount, unverified origin, or unexplained provider contract ends the attempt. On timeout, crash, duplicate or lost checkout link, retain the consumed claim. Only the original reference may be checked within the remaining approved budget. Stop at exhaustion. Keep all unrelated keys and settings intact.
+
+At close, reconcile claimed references and API attempts, explicitly identify outstanding observations, compare all pre/post economic and operational fingerprints, seal the private evidence manifest, and revoke or confirm expiry of both restricted keys. Share only sanitised receipt summaries. A successful test-mode checkout cannot authorise merchant activation, real-product grants, deployment, public webhook, recurring charges, refunds, transfers, settlements or customer launch.
