@@ -1,6 +1,7 @@
 """Local operator transport candidate. C3.2A ships without an executable release window."""
 
 from dataclasses import dataclass, field
+from contextvars import ContextVar
 from datetime import datetime, timezone
 import getpass
 import hashlib
@@ -26,6 +27,16 @@ CURL = Path("C:/Windows/System32/curl.exe")
 CURL_SHA256 = "3345339164cf384eff527b6c3160fea8d849a4231ec6ca80513e3a739e505168"
 READ = "transactions:read"
 WRITE = "transactions:write"
+STANDARD = "standard_test_exception"
+RESTRICTED = "restricted_pair"
+# Only the durable standard-key launcher binds one exact operation in this context.
+_active_call = ContextVar("sandbox_call", default=None)
+
+
+class UncertainExchange(ContractError):
+    """The operator can reconcile only the previously reserved reference."""
+
+
 STATES = (
     "success",
     "pending",
@@ -51,10 +62,11 @@ class Window:
     writer_digest: str = field(repr=False)
     reader_digest: str = field(repr=False)
     checkouts: tuple[Checkout, ...] = field(repr=False)
+    credential_policy: str = RESTRICTED
+    sealed_manifest: str | None = field(default=None, compare=False, repr=False)
 
 
-# No CLI, environment variable, SQL field or request can enable this window.
-# C3.2B must supply a separately reviewed local bootstrap and durable claim driver.
+# The private launcher binds the approved manifest for one process invocation.
 APPROVED_WINDOW: Window | None = None
 
 
@@ -92,6 +104,7 @@ def observation_receipt(window, duty, checkout, response):
         receipt["state"] = state
         for name in (
             "reference_matches",
+            "merchant_reported",
             "merchant_matches",
             "payer_matches",
             "amount_matches",
@@ -119,7 +132,7 @@ def private_entry(duty):
         return getpass.getpass(f"Private Paystack TEST {duty} key: ")
 
 
-def validate_claim(duty, checkout):
+def validate_claim(duty, checkout, *, check_clock=True):
     w = APPROVED_WINDOW
     now = int(datetime.now(timezone.utc).timestamp())
     require(
@@ -128,14 +141,22 @@ def validate_claim(duty, checkout):
         and w.environment == "paystack_za_test"
         and type(w.starts) is int
         and type(w.expires) is int
-        and w.starts <= now < w.expires <= w.starts + 3600,
+        and w.starts < w.expires <= w.starts + 3600
+        and (not check_clock or w.starts <= now < w.expires),
         "external sandbox window closed",
     )
     require(
         matches(r"[1-9][0-9]{0,38}", w.integration)
         and matches(r"[a-f0-9]{64}", w.writer_digest)
         and matches(r"[a-f0-9]{64}", w.reader_digest)
-        and w.writer_digest != w.reader_digest,
+        and (
+            (w.credential_policy == RESTRICTED and w.writer_digest != w.reader_digest)
+            or (
+                w.credential_policy == STANDARD
+                and w.writer_digest == w.reader_digest
+                and len(w.checkouts) == 3
+            )
+        ),
         "invalid key bindings",
     )
     require(
@@ -157,15 +178,24 @@ def validate_claim(duty, checkout):
 
 def _exchange(duty, checkout):
     w, payload = validate_claim(duty, checkout)
+    standard = w.credential_policy == STANDARD
+    if standard:
+        require(_active_call.get() == (w, duty, checkout), "durable launcher required")
+    if standard:
+        require(not (w.journal_dir / "STOP").exists(), "operator stop")
     key = private_entry(duty)
     expected = w.reader_digest if duty == READ else w.writer_digest
     require(
-        matches(r"rk_test_[A-Za-z0-9_-]{1,256}", key)
-        and not key.startswith("rk_test_offline_")
+        matches(
+            r"sk_test_[A-Za-z0-9]{16,256}"
+            if standard
+            else r"rk_test_[A-Za-z0-9_-]{1,256}",
+            key,
+        )
+        and not key.startswith(("rk_test_offline_", "sk_test_offline_"))
         and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), expected),
         "test credential binding differs",
     )
-    require(int(datetime.now(timezone.utc).timestamp()) < w.expires, "window expired")
     # Fixed HTTPS origin, no proxy, curlrc, user-provided URLs, redirects or retry.
     # Schannel uses Windows certificate/hostname validation. Start with a clean
     # child environment so inherited proxy, trust overrides and TLS key logs are absent.
@@ -215,6 +245,12 @@ def _exchange(duty, checkout):
             + json.dumps(json.dumps(payload, separators=(",", ":")))
             + "\n"
         )
+    require(
+        w.starts <= int(datetime.now(timezone.utc).timestamp()) < w.expires,
+        "window expired",
+    )
+    if standard:
+        require(not (w.journal_dir / "STOP").exists(), "operator stop")
     try:
         result = subprocess.run(
             args,
@@ -225,10 +261,14 @@ def _exchange(duty, checkout):
             timeout=10,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        raise UncertainExchange("timeout; reconcile original reference") from None
+    except OSError:
         raise ContractError(
             "transport unavailable; reconcile original reference"
         ) from None
+    if result.returncode == 28:
+        raise UncertainExchange("timeout; reconcile original reference")
     require(result.returncode == 0, "transport uncertain; reconcile original reference")
     body, sep, trailer = result.stdout.rpartition(b"\n")
     require(sep and len(body) <= MAX_BODY, "invalid response framing")
@@ -236,6 +276,8 @@ def _exchange(duty, checkout):
     require(sep and re.fullmatch(rb"[1-5][0-9]{2}", status), "invalid response status")
     # Any redirect/error body may contain private material. Do not report it.
     if status != b"200":
+        if duty == READ and status == b"404":
+            raise UncertainExchange("provider HTTP 404; original reference unresolved")
         raise ContractError(
             f"provider HTTP {status.decode()}; reconcile original reference"
         )
@@ -287,6 +329,7 @@ def _exchange(duty, checkout):
         data = {
             "state": state,
             "reference_matches": data.get("reference") == checkout.reference,
+            "merchant_reported": data.get("integration") is not None,
             "merchant_matches": type(data.get("integration")) in (int, str)
             and str(data["integration"]) == w.integration,
             "payer_matches": isinstance(customer, dict)

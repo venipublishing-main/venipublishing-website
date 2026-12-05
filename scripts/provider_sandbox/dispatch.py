@@ -20,6 +20,11 @@ def _write_new(path, record):
 
 def _capture(duty, checkout):
     w, _ = transport.validate_claim(duty, checkout)
+    if w.credential_policy == transport.STANDARD:
+        require(
+            transport._active_call.get() == (w, duty, checkout),
+            "durable launcher required",
+        )
     root = w.journal_dir.resolve(strict=True)
     require(
         root.is_dir()
@@ -82,7 +87,13 @@ def _approved(integration, reference):
 
 def dispatch_once(store, integration, reference):
     """Use only a dedicated disposable store. A transport or receipt failure leaves the claim consumed."""
-    transport.validate_claim(transport.WRITE, _approved(integration, reference))
+    claim = _approved(integration, reference)
+    w, _ = transport.validate_claim(transport.WRITE, claim)
+    if w.credential_policy == transport.STANDARD:
+        require(
+            transport._active_call.get() == (w, transport.WRITE, claim),
+            "durable launcher required",
+        )
     return dispatch(store, _Writer(integration), integration, reference)
 
 
