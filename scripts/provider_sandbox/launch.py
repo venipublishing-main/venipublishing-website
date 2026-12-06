@@ -22,7 +22,7 @@ from scripts.provider_test.contracts import require
 from scripts.provider_test.paystack import decode, matches
 from scripts.provider_test.store import postgres_store
 
-ROOT = Path.home() / ".veni-private" / "paystack-za-test"
+ROOT = Path("W:/Veni-Paystack-Sandbox")
 GIT = Path("C:/Program Files/Git/cmd/git.exe")
 LOGIN = "veni_c32b_dispatch"
 
