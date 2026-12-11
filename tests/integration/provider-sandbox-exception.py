@@ -18,10 +18,11 @@ from uuid import uuid4
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from scripts.provider_sandbox import launch, session, transport as t
+from scripts.provider_sandbox import launch, private_input, session, transport as t
 from scripts.provider_sandbox.dispatch import dispatch_once, observe_once
 
 REAL_RUN = subprocess.run
+REAL_ENTRY = t.private_entry
 
 
 class Experiment(unittest.TestCase):
@@ -306,6 +307,102 @@ class Experiment(unittest.TestCase):
             self.command("initialize", "A")
         self.client.assert_not_called()
         self.assertIn("review required", self.command("status"))
+
+    def test_correct_key_before_reservation_for_both_duties(self):
+        self.start()
+        self.entry.side_effect = REAL_ENTRY
+        for command in ("initialize", "verify"):
+            def enter(title, instruction, error):
+                self.assertIn("Paystack Test Secret Key", title)
+                self.assertIn("sk_test_", instruction)
+                self.assertEqual(len(self.calls), int(command == "verify"))
+                self.assertFalse(list(self.root.glob(f"*-{command}-*.attempt.json")))
+                if not error:
+                    return "sk_test_" + secrets.token_hex(20)
+                self.assertNotIn(self.key, error)
+                return self.key
+
+            with patch.object(private_input, "prompt", side_effect=enter) as dialog:
+                self.command(command, "A")
+                self.assertEqual(dialog.call_count, 2)
+        self.assertEqual(self.calls, [("POST", 0), ("GET", 0)])
+        self.assertEqual(self.store.claim.call_count, 1)
+        self.assertEqual(self.factory.call_count, 1)
+
+    def test_cancel_then_retry_preserves_all_slots(self):
+        self.start()
+        for prompt in (self.factory, self.entry):
+            prompt.side_effect = private_input.EntryCancelled()
+            with self.assertRaises(private_input.EntryCancelled):
+                self.command("initialize", "A")
+            prompt.side_effect = None
+        self.store.claim.assert_not_called()
+        self.assertFalse(list(self.root.glob("*.attempt.json")))
+        self.assertEqual(self.command("initialize", "A"), "initialized")
+        self.entry.side_effect = private_input.EntryCancelled()
+        with self.assertRaises(private_input.EntryCancelled):
+            self.command("verify", "A")
+        self.entry.side_effect = None
+        self.result = "pending"
+        for _ in range(3):
+            self.assertEqual(self.command("verify", "A"), "pending")
+        self.assertEqual(self.command("verify", "A"), "unresolved lookup budget exhausted")
+        self.assertEqual(self.calls, [("POST", 0)] + [("GET", 0)] * 4)
+
+    def test_release_withdrawn_during_entry_blocks_claim(self):
+        self.start()
+
+        def withdraw(duty):
+            self.approval["decision"] = "readiness_only"
+            self.seal()
+            return self.key
+
+        self.entry.side_effect = withdraw
+        with self.assertRaises(t.ContractError):
+            self.command("initialize", "A")
+        self.store.claim.assert_not_called()
+        self.assertFalse(list(self.root.glob("*.attempt.json")))
+        self.client.assert_not_called()
+
+    def test_masked_paste_and_cancel(self):
+        import tkinter as tk
+        from tkinter import ttk
+
+        def exercise(window):
+            window.withdraw()
+            panel, = window.winfo_children()
+            entry, = (w for w in panel.winfo_children() if isinstance(w, ttk.Entry))
+            self.assertTrue(entry.cget("show"))
+            self.assertFalse(int(entry.cget("exportselection")))
+            buttons = {
+                b.cget("text"): b
+                for parent in [panel, *panel.winfo_children()]
+                for b in parent.winfo_children() if isinstance(b, ttk.Button)
+            }
+            # Inject a fake selection in this interpreter only. Never touch the OS clipboard.
+            self.assertIn("GetSelection", window.tk.call("info", "body", "ttk::entry::Paste"))
+            window.tk.call("rename", "::tk::GetSelection", "::tk::unusedSelection")
+            window.tk.call("proc", "::tk::GetSelection", "args", "return $::synthetic")
+            window.tk.setvar("synthetic", self.key)
+            entry.insert(0, "wrong")
+            buttons["Paste"].invoke()
+            self.assertEqual(entry.get(), self.key)
+            entry.delete(0, "end")
+            self.assertIn("<Control-Key-v>", window.event_info("<<Paste>>"))
+            entry.event_generate("<<Paste>>")
+            self.assertEqual(entry.get(), self.key)
+            buttons[choice].invoke()
+
+        with (
+            patch.object(sys.stdin, "isatty", return_value=True),
+            patch.object(sys.stderr, "isatty", return_value=True),
+            patch.object(tk.Tk, "mainloop", exercise),
+        ):
+            choice = "Check entry"
+            self.assertEqual(launch._db_password(), self.key)
+            choice = "Cancel"
+            with self.assertRaises(private_input.EntryCancelled):
+                launch._db_password()
 
     def test_crashed_verification_held_across_processes(self):
         self.start()

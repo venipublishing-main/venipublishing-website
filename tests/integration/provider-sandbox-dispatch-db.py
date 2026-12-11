@@ -149,6 +149,15 @@ try:
             return
         raise AssertionError("wrong local binding accepted")
 
+    # A corrected password must authenticate without claiming the checkout.
+    with patch.object(
+        launch, "_db_password", side_effect=[secrets.token_hex(32), password]
+    ) as prompt:
+        launch.dispatch_store(a, "17")
+        assert prompt.call_count == 2
+        assert "rejected" in prompt.call_args.args[0]
+        assert sql("select count(*) from veni_provider_test.claim") == "0"
+
     with patch.object(launch, "_db_password", return_value=password):
         deny(dict(a, book=str(uuid4())))
         deny(a, "18")
@@ -169,6 +178,7 @@ try:
                 result="PASS",
                 postgres=sql("show server_version"),
                 auth="SCRAM-SHA-256",
+                password_retry_before_claim=True,
                 wrong_book_denied=True,
                 wrong_integration_denied=True,
                 extra_role_denied=True,

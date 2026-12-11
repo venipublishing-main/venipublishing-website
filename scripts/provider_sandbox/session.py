@@ -8,7 +8,7 @@ import os
 import sqlite3
 import time
 
-from . import transport as t
+from . import private_input, transport as t
 from .dispatch import dispatch_once, observe_once
 from scripts.provider_test.contracts import require
 
@@ -129,7 +129,7 @@ def _seal(root, state):
     return "sealed " + sha256(body).hexdigest()
 
 
-def operate(w, pin, action, index=None, *, store=None):
+def operate(w, pin, action, index=None, *, credentials=None):
     require(
         w is t.APPROVED_WINDOW and w.credential_policy == t.STANDARD,
         "exception window required",
@@ -197,27 +197,49 @@ def operate(w, pin, action, index=None, *, store=None):
             duty = t.WRITE if action == "initialize" else t.READ
             t.validate_claim(duty, claim)
             if action == "initialize":
-                require(
-                    store is not None and not current["post"],
-                    "initialization already reserved or unavailable",
-                )
-                current["post"] = True
+                require(not current["post"], "initialization already reserved")
             else:
                 require(
-                    store is None and current["post"] and current["reads"] < 4,
+                    current["post"] and current["reads"] < 4,
                     "verification outside case budget",
                 )
+            # A corrected paste or Cancel never consumes a provider allowance.
+            # Keep the per-run lock, but no SQL transaction, while the operator types.
+            try:
+                store, key = credentials(duty)
+                require((store is not None) == (action == "initialize"), "wrong duty")
+                require(t.key_matches(w, duty, key), "test credential binding differs")
+                require(not (root / "STOP").exists(), "operator stop")
+                require(int(time.time()) >= s["last_time"], "clock changed")
+                require(
+                    sha256((root / "window.json").read_bytes()).hexdigest()
+                    == w.sealed_manifest,
+                    "manifest changed during entry",
+                )
+                t.validate_claim(duty, claim)
+            except private_input.EntryCancelled:
+                raise
+            except Exception:
+                s["phase"] = "credential check stopped; review required"
+                save()
+                raise
+            if action == "initialize":
+                current["post"] = True
+            else:
                 current["reads"] += 1
+            s["last_time"] = int(time.time())
             s["busy"] = [action, index]
-            save()  # Durable reservation precedes SQL claim, private entry and HTTPS.
+            save()  # Reservation still precedes the SQL claim and any provider call.
             token = t._active_call.set((w, duty, claim))
             try:
                 if action == "initialize":
-                    result, link = dispatch_once(store, w.integration, claim.reference)
+                    result, link = dispatch_once(
+                        store, w.integration, claim.reference, key=key
+                    )
                     if result == "stopped":
                         s["phase"] = "dispatch denied"
                 else:
-                    receipt = observe_once(w.integration, claim.reference)
+                    receipt = observe_once(w.integration, claim.reference, key=key)
                     s["phase"] = _result(s, index, receipt)
                     result, link = receipt["state"], None
             except t.UncertainExchange:

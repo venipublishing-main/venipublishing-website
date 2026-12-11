@@ -2,13 +2,11 @@
 
 import argparse
 import ctypes
-from getpass import getpass, GetPassWarning
 from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
 import sys
-import warnings
 from uuid import UUID
 
 REPO = Path(__file__).resolve().parents[2]
@@ -17,7 +15,7 @@ if __name__ == "__main__":
         raise SystemExit("Use an isolated interpreter with -IB.")
     sys.path.insert(0, str(REPO))
 
-from scripts.provider_sandbox import session, transport, window
+from scripts.provider_sandbox import private_input, session, transport, window
 from scripts.provider_test.contracts import require
 from scripts.provider_test.paystack import decode, matches
 from scripts.provider_test.store import postgres_store
@@ -99,7 +97,6 @@ def dispatch_store(a, integration):
         "clear database overrides",
     )
     database = "veni_c32b_" + UUID(a["run_id"]).hex
-    password = _db_password()
 
     def connect():
         conn = psycopg.connect(
@@ -138,16 +135,42 @@ def dispatch_store(a, integration):
             conn.close()
             raise
 
-    return postgres_store(connect)
+    # Check the login and its exact authority before reserving an initialization.
+    # The store repeats the same checks on each fresh transaction.
+    error = ""
+    while True:
+        if transport.APPROVED_WINDOW is not None:
+            require(not (transport.APPROVED_WINDOW.journal_dir / "STOP").exists(), "operator stop")
+        password = _db_password(error)
+        if not password or not password.isascii() or not password.isprintable():
+            error = "Enter the complete printable database password."
+            continue
+        if password.lstrip().startswith(("sk_", "rk_", "pk_test_", "pk_live_")):
+            error = "That looks like a provider key. Use the disposable SQL password here."
+            continue
+        try:
+            with connect():
+                pass
+        except psycopg.OperationalError as exc:
+            # libpq connection failures may have no sqlstate. Only retry a
+            # password rejection for this fixed local login, never a SQL error.
+            if exc.sqlstate != "28P01" and not (
+                exc.sqlstate is None
+                and f'password authentication failed for user "{LOGIN}"' in str(exc)
+            ):
+                raise
+            error = "PostgreSQL rejected this password. Paste the current runâ€™s SQL password again."
+            continue
+        return postgres_store(connect)
 
 
-def _db_password():
-    require(sys.stdin.isatty() and sys.stderr.isatty(), "private terminal required")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", GetPassWarning)
-        password = getpass("Private disposable PostgreSQL dispatcher password: ")
-    require(bool(password), "dedicated disposable dispatcher required")
-    return password
+def _db_password(error=""):
+    return private_input.prompt(
+        "1 of 2  Â·  Disposable database password",
+        "Use the password you saved for this runâ€™s SQL dispatcher "
+        "(veni_c32b_dispatch). The Paystack key goes in the next box.",
+        error,
+    )
 
 
 def private_checkout(link):
@@ -216,20 +239,25 @@ def main(argv=None):
             transport.validate_claim(transport.READ, w.checkouts[0])
             session.prepare(w, binding)
             return "prepared; no provider request"
-        store = None
         if args.action in ("initialize", "verify"):
             require(
                 a["decision"] == "authorised_external_test", "external execution closed"
             )
-        if args.action == "initialize":
-            # Delay SQL password entry until the launcher has admitted this case and reserved its slot.
-            store = LazyDispatcher(a)
+
+        def credentials(duty):
+            store = dispatch_store(a, w.integration) if duty == transport.WRITE else None
+            require(not (root / "STOP").exists(), "operator stop")
+            key = transport.private_entry(duty)
+            check_build(a["commit"])
+            require(read_approval() == a, "approval changed during entry")
+            return store, key
+
         result, link = session.operate(
             w,
             binding,
             args.action,
             None if args.case is None else "ABC".index(args.case),
-            store=store,
+            credentials=credentials,
         )
         if link:
             require(not (root / "STOP").exists(), "operator stop")
@@ -239,22 +267,11 @@ def main(argv=None):
         transport.APPROVED_WINDOW = None
 
 
-class LazyDispatcher:
-    def __init__(self, approval):
-        self.approval = approval
-        self.store = None
-
-    def claim(self, integration, reference):
-        self.store = dispatch_store(self.approval, integration)
-        return self.store.claim(integration, reference)
-
-    def acknowledge_dispatch(self, integration, reference, outcome):
-        self.store.acknowledge_dispatch(integration, reference, outcome)
-
-
 if __name__ == "__main__":
     try:
         print(main())
+    except private_input.EntryCancelled:
+        sys.exit("Cancelled before reservation. No request was made.")
     except (Exception, KeyboardInterrupt):
         # Dependencies, databases and operator input may raise errors containing private material.
         sys.exit("Sandbox command stopped. Inspect the private run status.")

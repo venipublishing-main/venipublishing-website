@@ -14,6 +14,7 @@ import sys
 import warnings
 from uuid import UUID
 
+from . import private_input
 from scripts.provider_test.contracts import Checkout, ContractError, require
 from scripts.provider_test.paystack import (
     HOST,
@@ -125,7 +126,41 @@ def observation_receipt(window, duty, checkout, response):
     return receipt
 
 
+def key_matches(w, duty, key):
+    pattern = (
+        r"sk_test_[A-Za-z0-9]{16,256}"
+        if w.credential_policy == STANDARD
+        else r"rk_test_[A-Za-z0-9_-]{1,256}"
+    )
+    expected = w.reader_digest if duty == READ else w.writer_digest
+    return (
+        matches(pattern, key)
+        and not key.startswith(("rk_test_offline_", "sk_test_offline_"))
+        and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), expected)
+    )
+
+
 def private_entry(duty):
+    w = APPROVED_WINDOW
+    if w is not None and w.credential_policy == STANDARD:
+        title = (
+            "2 of 2  ·  Paystack Test Secret Key"
+            if duty == WRITE
+            else "Verify checkout  ·  Paystack Test Secret Key"
+        )
+        error = ""
+        while True:
+            require(not (w.journal_dir / "STOP").exists(), "operator stop")
+            key = private_input.prompt(
+                title,
+                "Use the full standard Test Secret Key from the approved Paystack "
+                "vault entry, including sk_test_. This box checks it locally.",
+                error,
+            )
+            if key_matches(w, duty, key):
+                return key
+            error = "That value does not match the approved test key. Paste the full key again."
+            del key
     require(sys.stdin.isatty() and sys.stderr.isatty(), "private terminal required")
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
@@ -176,26 +211,16 @@ def validate_claim(duty, checkout, *, check_clock=True):
     return w, payload
 
 
-def _exchange(duty, checkout):
+def _exchange(duty, checkout, *, key=None):
     w, payload = validate_claim(duty, checkout)
     standard = w.credential_policy == STANDARD
     if standard:
         require(_active_call.get() == (w, duty, checkout), "durable launcher required")
     if standard:
         require(not (w.journal_dir / "STOP").exists(), "operator stop")
-    key = private_entry(duty)
-    expected = w.reader_digest if duty == READ else w.writer_digest
-    require(
-        matches(
-            r"sk_test_[A-Za-z0-9]{16,256}"
-            if standard
-            else r"rk_test_[A-Za-z0-9_-]{1,256}",
-            key,
-        )
-        and not key.startswith(("rk_test_offline_", "sk_test_offline_"))
-        and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), expected),
-        "test credential binding differs",
-    )
+    if not standard:
+        key = private_entry(duty)
+    require(key_matches(w, duty, key), "test credential binding differs")
     # Fixed HTTPS origin, no proxy, curlrc, user-provided URLs, redirects or retry.
     # Schannel uses Windows certificate/hostname validation. Start with a clean
     # child environment so inherited proxy, trust overrides and TLS key logs are absent.
