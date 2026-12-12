@@ -65,6 +65,7 @@ class Window:
     checkouts: tuple[Checkout, ...] = field(repr=False)
     credential_policy: str = RESTRICTED
     sealed_manifest: str | None = field(default=None, compare=False, repr=False)
+    authority: object | None = field(default=None, repr=False)
 
 
 # The private launcher binds the approved manifest for one process invocation.
@@ -150,7 +151,7 @@ def private_entry(duty):
         )
         error = ""
         while True:
-            require(not (w.journal_dir / "STOP").exists(), "operator stop")
+            require(not stopped(w), "operator stop")
             key = private_input.prompt(
                 title,
                 "Use the full standard Test Secret Key from the approved Paystack "
@@ -189,7 +190,7 @@ def validate_claim(duty, checkout, *, check_clock=True):
             or (
                 w.credential_policy == STANDARD
                 and w.writer_digest == w.reader_digest
-                and len(w.checkouts) == 3
+                and len(w.checkouts) == (2 if w.authority else 3)
             )
         ),
         "invalid key bindings",
@@ -211,13 +212,17 @@ def validate_claim(duty, checkout, *, check_clock=True):
     return w, payload
 
 
+def stopped(w):
+    return (w.journal_dir / "STOP").exists() or bool(w.authority and (w.authority.directory / "STOP").exists())
+
+
 def _exchange(duty, checkout, *, key=None):
     w, payload = validate_claim(duty, checkout)
     standard = w.credential_policy == STANDARD
     if standard:
         require(_active_call.get() == (w, duty, checkout), "durable launcher required")
     if standard:
-        require(not (w.journal_dir / "STOP").exists(), "operator stop")
+        require(not stopped(w), "operator stop")
     if not standard:
         key = private_entry(duty)
     require(key_matches(w, duty, key), "test credential binding differs")
@@ -275,7 +280,7 @@ def _exchange(duty, checkout, *, key=None):
         "window expired",
     )
     if standard:
-        require(not (w.journal_dir / "STOP").exists(), "operator stop")
+        require(not stopped(w), "operator stop")
     try:
         result = subprocess.run(
             args,

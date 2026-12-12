@@ -1,0 +1,71 @@
+{
+  "parent": "94787f0827836300389c536868d36c6a51f2531a",
+  "scope": "Synthetic/injected or loopback only",
+  "python": "3.14.6",
+  "completed_utc": "2026-12-12T03:01:21.764064+00:00",
+  "suites": [
+    {
+      "suite": "tests/integration/provider-sandbox-continuation.py",
+      "count": 15,
+      "passed": [
+        "test_absent_merchant_stops_before_decline",
+        "test_crash_after_reservation_remains_consumed",
+        "test_duplicate_successor_and_ordinary_fallback_denied",
+        "test_exact_invoice_checks_and_stale_admissions",
+        "test_exhausted_pending_lookups_never_unlock_decline",
+        "test_missing_evidence_or_experiment_file_never_recreates_budget",
+        "test_receipt_rollback_without_stop_cannot_authorize_new_request",
+        "test_retired_refs_old_labels_extra_slots_and_expiry_denied",
+        "test_revised_sequence_terminal_seal_and_eight_reads",
+        "test_run_restore_cannot_refund_slot_or_erase_stop",
+        "test_second_process_denied_at_external_budget_lock",
+        "test_unreleased_cancel_retry_and_withdrawal",
+        "test_wrong_credential_fails_closed",
+        "test_wrong_key_and_stop_before_reservation",
+        "test_wrong_plan_scope_proof_and_seal"
+      ],
+      "exit_code": 0
+    },
+    {
+      "suite": "tests/integration/provider-sandbox-exception.py",
+      "count": 19,
+      "passed": [
+        "test_adverse_observation_stops",
+        "test_ambiguous_initialization_and_lookup_budget",
+        "test_cancel_then_retry_preserves_all_slots",
+        "test_clock_and_stop_survive_restart",
+        "test_competing_process_cannot_reserve",
+        "test_correct_key_before_reservation_for_both_duties",
+        "test_crashed_verification_held_across_processes",
+        "test_credentials_fail_closed",
+        "test_exception_requires_three_exact_r10_claims",
+        "test_masked_paste_and_cancel",
+        "test_missing_merchant_persists_global_stop",
+        "test_pin_and_private_database_binding",
+        "test_reference_identity_continuity",
+        "test_release_withdrawn_during_entry_blocks_claim",
+        "test_seal_detects_changed_receipt",
+        "test_standard_key_over_loopback_tls",
+        "test_stop_during_private_entry",
+        "test_three_cases_and_closed_replay",
+        "test_unreleased_or_wrong_duty_never_submits"
+      ],
+      "exit_code": 0
+    },
+    {
+      "suite": "tests/integration/provider-sandbox-readiness.py",
+      "count": 7,
+      "passed": [
+        "test_closed_and_bad_policy_before_private_entry",
+        "test_durable_claim_lookup_and_restart",
+        "test_loopback_tls",
+        "test_private_manifest_binding",
+        "test_response_and_redaction",
+        "test_role_reference_minor_binding",
+        "test_wrong_key_fails_before_launch"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "external_provider_requests": 0
+}

@@ -15,12 +15,13 @@ if __name__ == "__main__":
         raise SystemExit("Use an isolated interpreter with -IB.")
     sys.path.insert(0, str(REPO))
 
-from scripts.provider_sandbox import private_input, session, transport, window
+from scripts.provider_sandbox import continuation, private_input, session, transport, window
 from scripts.provider_test.contracts import require
 from scripts.provider_test.paystack import decode, matches
 from scripts.provider_test.store import postgres_store
 
-ROOT = Path("W:/Veni-Paystack-Sandbox")
+S01_ROOT = Path("W:/Veni-Paystack-Sandbox")
+ROOT = S01_ROOT
 GIT = Path("C:/Program Files/Git/cmd/git.exe")
 LOGIN = "veni_c32b_dispatch"
 
@@ -48,7 +49,7 @@ def read_approval():
     require(len(raw) <= 4096, "invalid private approval")
     a = decode(raw)
     require(
-        set(a) == {"decision", "commit", "run_id", "manifest_sha256", "db_port", "book"}
+        set(a) - {"continuation"} == {"decision", "commit", "run_id", "manifest_sha256", "db_port", "book"}
         and a["decision"] in ("readiness_only", "authorised_external_test")
         and matches(r"[a-f0-9]{40}", a["commit"])
         and matches(r"[a-f0-9]{64}", a["manifest_sha256"])
@@ -130,6 +131,9 @@ def dispatch_store(a, integration):
                 (database, LOGIN, LOGIN, integration, a["book"]),
             ).fetchone()
             require(ok, "dedicated disposable dispatcher required")
+            w = transport.APPROVED_WINDOW
+            if w and w.authority:
+                continuation.check_invoices(conn, w)
             return conn
         except BaseException:
             conn.close()
@@ -140,7 +144,7 @@ def dispatch_store(a, integration):
     error = ""
     while True:
         if transport.APPROVED_WINDOW is not None:
-            require(not (transport.APPROVED_WINDOW.journal_dir / "STOP").exists(), "operator stop")
+            require(not transport.stopped(transport.APPROVED_WINDOW), "operator stop")
         password = _db_password(error)
         if not password or not password.isascii() or not password.isprintable():
             error = "Enter the complete printable database password."
@@ -202,7 +206,7 @@ def main(argv=None):
             "seal",
         ),
     )
-    parser.add_argument("case", nargs="?", choices=("A", "B", "C"))
+    parser.add_argument("case", nargs="?", choices=("A", "B", "C", *continuation.LABELS))
     args = parser.parse_args(argv)
     require(
         (args.case is not None) == (args.action in ("initialize", "verify")),
@@ -212,14 +216,22 @@ def main(argv=None):
     root = ROOT / "runs" / a["run_id"]
     if args.action == "stop":
         # A stop remains available even after build drift, expiry or a failed credential entry.
-        path = private_path(root)
-        session.stop(path)
+        if (ROOT / continuation.DIRECTORY).exists() and (
+            decode(continuation.contents(ROOT / continuation.DIRECTORY / "mandate.json"))["successor"] == a["run_id"]
+        ):
+            session.stop(ROOT / continuation.DIRECTORY)
+        session.stop(private_path(root))
         return "operator stop"
     check_build(a["commit"])
+    lineage = (continuation.load(ROOT, a) if ROOT == S01_ROOT or
+               (ROOT / continuation.DIRECTORY).exists() or "continuation" in a else None)
+    labels = continuation.LABELS if lineage else ("A", "B", "C")
+    require(args.case is None or args.case in labels, "case outside approved plan")
     window.bind(
         private_path(root / "window.json"),
         expected_digest=a["manifest_sha256"],
         check_clock=False,
+        lineage=lineage,
     )
     try:
         w = transport.APPROVED_WINDOW
@@ -250,13 +262,15 @@ def main(argv=None):
             key = transport.private_entry(duty)
             check_build(a["commit"])
             require(read_approval() == a, "approval changed during entry")
+            if lineage:
+                require(continuation.load(ROOT, a) == lineage, "continuation changed during entry")
             return store, key
 
         result, link = session.operate(
             w,
             binding,
             args.action,
-            None if args.case is None else "ABC".index(args.case),
+            None if args.case is None else labels.index(args.case),
             credentials=credentials,
         )
         if link:

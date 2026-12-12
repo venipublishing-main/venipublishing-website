@@ -11,7 +11,7 @@ from . import transport
 APPROVED_MANIFEST_SHA256 = None
 
 
-def bind(path: Path, *, expected_digest=None, check_clock=True):
+def bind(path: Path, *, expected_digest=None, check_clock=True, lineage=None):
     """The operator pins the expected digest independently in their approved private launcher."""
     pin = APPROVED_MANIFEST_SHA256 if expected_digest is None else expected_digest
     require(
@@ -49,13 +49,17 @@ def bind(path: Path, *, expected_digest=None, check_clock=True):
             "expires",
             "claims",
         }
-        | credentials
+        | credentials | ({"continuation"} if lineage else set())
         and type(doc["starts"]) is int
         and type(doc["expires"]) is int
         and type(doc["claims"]) is list
         and 1 <= len(doc["claims"]) <= 3,
         "invalid manifest",
     )
+    if lineage:
+        from .continuation import check_manifest
+        require(standard, "continuation requires standard custody")
+        check_manifest(*lineage, doc)
     try:
         require(
             all(
@@ -84,6 +88,7 @@ def bind(path: Path, *, expected_digest=None, check_clock=True):
         claims,
         transport.STANDARD if standard else transport.RESTRICTED,
         pin,
+        lineage[0] if lineage else None,
     )
     try:
         for claim in claims:

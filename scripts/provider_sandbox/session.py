@@ -8,7 +8,7 @@ import os
 import sqlite3
 import time
 
-from . import private_input, transport as t
+from . import continuation, private_input, transport as t
 from .dispatch import dispatch_once, observe_once
 from scripts.provider_test.contracts import require
 
@@ -27,19 +27,25 @@ def prepare(w, pin):
         marker.write(b"1")
         marker.flush()
         os.fsync(marker.fileno())
-    with _locked(root):
+    with _locked(w.authority.directory if w.authority else root):
         state = dict(
             pin=pin,
             phase="open",
             last_time=w.starts,
             busy=None,
-            cases=[dict(post=False, reads=0, outcome=None, tx=None) for _ in CASES],
+            cases=[dict(post=False, reads=0, outcome=None, tx=None) for _ in w.checkouts],
         )
-        db = sqlite3.connect(root / "run.sqlite")
+        db = continuation.connection(w.authority) if w.authority else sqlite3.connect(root / "run.sqlite")
         try:
-            db.execute(
-                "create table control (id integer primary key check (id=1), state text not null)"
-            )
+            if w.authority:
+                require(not t.stopped(w), "continuation stopped")
+                require(db.execute("update registration set binding=? where id=1 and binding is null",
+                                   (pin,)).rowcount == 1, "successor already prepared")
+                state["retired"] = dict(case="A",reserved=1,reads=0,outcome=None,disposition="interrupted")
+                state["plan"] = continuation.PLAN
+                state["receipts"] = {}
+            else:
+                db.execute("create table control (id integer primary key check (id=1), state text not null)")
             db.execute("insert into control values (1,?)", (json.dumps(state),))
             db.commit()
         finally:
@@ -142,11 +148,16 @@ def operate(w, pin, action, index=None, *, credentials=None):
     if action == "stop":
         stop(root)
         return "operator stop", None
-    with _locked(root):
-        db = sqlite3.connect((root / "run.sqlite").as_uri() + "?mode=rw", uri=True)
+    with _locked(w.authority.directory if w.authority else root):
+        db = continuation.connection(w.authority) if w.authority else sqlite3.connect((root / "run.sqlite").as_uri() + "?mode=rw", uri=True)
         try:
             row = db.execute("select state from control where id=1").fetchone()
+            require(row is not None, "window has not been prepared")
             s = json.loads(row[0])
+            if w.authority:
+                require(db.execute("select binding from registration").fetchone() == (pin,), "successor is pinned")
+                require(all(sha256(continuation.contents(root/name)).hexdigest() == value
+                            for name,value in s["receipts"].items()), "successor receipt history differs")
             require(
                 s["pin"] == pin
                 and sha256((root / "window.json").read_bytes()).hexdigest()
@@ -155,12 +166,18 @@ def operate(w, pin, action, index=None, *, credentials=None):
             )
 
             def save():
+                if w.authority:
+                    evidence = {p.name: sha256(continuation.contents(p)).hexdigest()
+                        for p in root.glob("*.json") if p.name not in ("window.json","closeout.json")}
+                    require(all(evidence.get(k) == v for k,v in s["receipts"].items()),
+                            "successor receipt history changed")
+                    s["receipts"] = evidence
                 db.execute("update control set state=? where id=1", (json.dumps(s),))
                 db.commit()
 
             now = int(time.time())
             if s["phase"] == "open":
-                if (root / "STOP").exists():
+                if t.stopped(w):
                     s["phase"] = "operator stop"
                 elif not w.starts <= now < w.expires or now < s["last_time"]:
                     s["phase"] = "window expired or clock changed"
@@ -168,7 +185,9 @@ def operate(w, pin, action, index=None, *, credentials=None):
                     # A lost verify result may already have shown a hard discrepancy.
                     # An interrupted initializer is lookup-only on the original reference.
                     previous, case = s["busy"]
-                    if previous == "verify":
+                    if w.authority:
+                        s["phase"] = "interrupted continuation requires review"
+                    elif previous == "verify":
                         s["phase"] = "interrupted verification requires review"
                     else:
                         digest = sha256(
@@ -184,7 +203,7 @@ def operate(w, pin, action, index=None, *, credentials=None):
             if action == "status":
                 return s["phase"], None
             require(s["phase"] == "open", "run stopped")
-            require(type(index) is int and 0 <= index < len(CASES), "invalid case")
+            require(type(index) is int and 0 <= index < len(w.checkouts), "invalid case")
             require(
                 all(c["outcome"] for c in s["cases"][:index]), "earlier case unresolved"
             )
@@ -209,7 +228,7 @@ def operate(w, pin, action, index=None, *, credentials=None):
                 store, key = credentials(duty)
                 require((store is not None) == (action == "initialize"), "wrong duty")
                 require(t.key_matches(w, duty, key), "test credential binding differs")
-                require(not (root / "STOP").exists(), "operator stop")
+                require(not t.stopped(w), "operator stop")
                 require(int(time.time()) >= s["last_time"], "clock changed")
                 require(
                     sha256((root / "window.json").read_bytes()).hexdigest()
