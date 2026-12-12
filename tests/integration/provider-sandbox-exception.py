@@ -415,6 +415,56 @@ class Experiment(unittest.TestCase):
         with self.assertRaises(t.ContractError):
             self.command("initialize", "B")
 
+    def test_rejection_receipt_and_seal(self):
+        self.start()
+        body = dict(status=False, code="invalid_params", type="validation_error",
+                    message="Invalid Email Address Passed", meta={"next_step": self.key},
+                    data={"customer": self.claims[0]["payer"]})
+        self.client.side_effect = lambda *args, **kw: subprocess.CompletedProcess(
+            [], 0, json.dumps(body).encode() + b"\n400|application/json; charset=utf-8")
+        with self.assertRaises(t.ContractError):
+            self.command("initialize", "A")
+        error_file, = self.root.glob("*.error.json")
+        receipt = json.loads(error_file.read_bytes())
+        self.assertEqual(receipt, {
+            "outcome": "unresolved", "reason": "provider HTTP 400; reconcile original reference",
+            "provider_error": {"code": "invalid_params", "type": "validation_error",
+                               "message": "Invalid email address"}})
+        self.assertEqual(self.command("status"), "operation failed; review required")
+        with self.assertRaises(t.ContractError):
+            self.command("initialize", "A")
+        self.assertEqual(self.client.call_count, 1)
+        self.store.acknowledge_dispatch.assert_not_called()
+        self.assertEqual(self.command("seal"), self.command("seal"))
+        self.assertFalse(list(self.root.glob("*.receipt.json")))
+
+    def test_only_public_error_literals_leave_transport(self):
+        for bad in (self.key, self.claims[0]["reference"], "customer@example.invalid",
+                    "https://example.invalid/private", "tok_" + "a" * 40):
+            body = json.dumps(dict(status=False, code=bad, type=bad,
+                                   message="Invalid email address passed: " + bad,
+                                   meta={"next_step":bad})).encode()
+            self.assertEqual(t.safe_error_detail(body, b"application/json"),
+                             {"message":"[redacted]"})
+        for body, mime in ((b"<html>", b"text/html"), (b"{}", b"application/json"),
+                           (b'{"status":false,"code":{},"message":[]}', b"application/json"),
+                           (b'{"status":true,"code":"invalid_params"}', b"application/json"),
+                           (b'{"status":false,"status":false}', b"application/json"),
+                           (b"x" * 8193, b"application/json"), (b"\xff", b"application/json")):
+            self.assertEqual(t.safe_error_detail(body, mime), {})
+
+    def test_verify_404_remains_unresolved(self):
+        self.start()
+        self.command("initialize", "A")
+        self.client.side_effect = lambda *args, **kw: subprocess.CompletedProcess(
+            [], 0, b'{"status":false,"message":"Transaction reference not found"}\n404|application/json')
+        with self.assertRaises(t.UncertainExchange):
+            self.command("verify", "A")
+        receipt = json.loads(next(self.root.glob("*.error.json")).read_bytes())
+        self.assertEqual(receipt["outcome"], "unresolved")
+        self.assertEqual(receipt["provider_error"], {"message":"Reference not found"})
+        self.assertEqual(self.command("status"), "open")
+
     def test_standard_key_over_loopback_tls(self):
         self.start()
         cert, key = self.base / "tls.crt", self.base / "tls.key"
@@ -458,8 +508,10 @@ class Experiment(unittest.TestCase):
                     )
                     correct = (
                         correct
-                        and body["amount"] == "1000"
-                        and body["reference"] == claim["reference"]
+                        and self.headers.get("Content-Type") == "application/json"
+                        and body == {"amount": "1000", "reference": claim["reference"],
+                                     "email": claim["payer"] + "@example.invalid",
+                                     "currency": "ZAR", "channels": ["card"]}
                     )
                     data = dict(
                         reference=claim["reference"],

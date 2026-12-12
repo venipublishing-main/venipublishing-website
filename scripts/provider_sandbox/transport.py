@@ -216,6 +216,49 @@ def stopped(w):
     return (w.journal_dir / "STOP").exists() or bool(w.authority and (w.authority.directory / "STOP").exists())
 
 
+# Only these public diagnostic literals may cross the provider response boundary.
+_ERROR_CODES = frozenset({
+    "missing_params", "invalid_params", "invalid_email", "invalid_amount",
+    "invalid_key", "duplicate_reference", "currency_not_supported",
+})
+_ERROR_TYPES = frozenset({"validation_error", "api_error", "processor_error"})
+_ERROR_MESSAGES = {
+    "invalid email address passed": "Invalid email address",
+    "email address is required": "Email address required",
+    "email is not allowed to be empty": "Email address required",
+    "invalid amount sent": "Invalid amount",
+    "you must specify a valid amount": "Invalid amount",
+    "currency not supported by merchant": "Unsupported merchant currency",
+    "invalid merchant selected": "Invalid merchant",
+    "integration has been deactivated": "Integration deactivated",
+    "duplicate transaction reference": "Duplicate reference",
+    "invalid character in transaction reference": "Invalid reference characters",
+    "transaction reference not found": "Reference not found",
+}
+
+
+def safe_error_detail(body, mime):
+    detail = {}
+    if mime.split(b";", 1)[0].strip().lower() != b"application/json" or len(body) > 8192:
+        return detail
+    try:
+        envelope = decode(body)
+    except ContractError:
+        return detail
+    if envelope.get("status") is not False:
+        return detail
+    for field, allowed in (("code", _ERROR_CODES), ("type", _ERROR_TYPES)):
+        value = envelope.get(field)
+        if type(value) is str and value in allowed:
+            detail[field] = value
+    message = envelope.get("message")
+    if type(message) is str:
+        # Never retain values appended to a message, arbitrary strings, meta or data.
+        text = _ERROR_MESSAGES.get(message.strip().lower().rstrip("."))
+        detail["message"] = text if text else "[redacted]"
+    return detail
+
+
 def _exchange(duty, checkout, *, key=None):
     w, payload = validate_claim(duty, checkout)
     standard = w.credential_policy == STANDARD
@@ -304,13 +347,14 @@ def _exchange(duty, checkout, *, key=None):
     require(sep and len(body) <= MAX_BODY, "invalid response framing")
     status, sep, mime = trailer.partition(b"|")
     require(sep and re.fullmatch(rb"[1-5][0-9]{2}", status), "invalid response status")
-    # Any redirect/error body may contain private material. Do not report it.
     if status != b"200":
         if duty == READ and status == b"404":
-            raise UncertainExchange("provider HTTP 404; original reference unresolved")
-        raise ContractError(
-            f"provider HTTP {status.decode()}; reconcile original reference"
-        )
+            error = UncertainExchange("provider HTTP 404; original reference unresolved")
+        else:
+            error = ContractError(f"provider HTTP {status.decode()}; reconcile original reference")
+        if status.startswith((b"4", b"5")):
+            error.provider_detail = safe_error_detail(body, mime)
+        raise error
     require(
         mime.split(b";", 1)[0].strip().lower() == b"application/json",
         "unexpected media type",

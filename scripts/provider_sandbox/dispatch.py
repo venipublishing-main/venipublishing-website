@@ -58,10 +58,11 @@ def _capture(duty, checkout, key):
     try:
         response = transport._exchange(duty, checkout, key=key)
     except transport.ContractError as exc:
-        # All transport errors exposed here have static messages or a validated HTTP code.
-        _write_new(
-            root / (stem + ".error.json"), {"outcome": "unresolved", "reason": str(exc)}
-        )
+        record = {"outcome": "unresolved", "reason": str(exc)}
+        detail = getattr(exc, "provider_detail", None)
+        if detail:
+            record["provider_error"] = detail
+        _write_new(root / (stem + ".error.json"), record)
         raise
     receipt = transport.observation_receipt(w, duty, checkout, response)
     _write_new(root / (stem + ".receipt.json"), receipt)
