@@ -11,11 +11,11 @@ from . import transport
 APPROVED_MANIFEST_SHA256 = None
 
 
-def bind(path: Path):
+def bind(path: Path, *, expected_digest=None, check_clock=True, lineage=None):
     """The operator pins the expected digest independently in their approved private launcher."""
+    pin = APPROVED_MANIFEST_SHA256 if expected_digest is None else expected_digest
     require(
-        transport.APPROVED_WINDOW is None
-        and matches(r"[a-f0-9]{64}", APPROVED_MANIFEST_SHA256),
+        transport.APPROVED_WINDOW is None and matches(r"[a-f0-9]{64}", pin),
         "no authorised private manifest",
     )
     path = path.resolve(strict=True)
@@ -29,10 +29,16 @@ def bind(path: Path):
     with path.open("rb") as file:
         raw = file.read(16385)
     require(
-        len(raw) <= 16384 and sha256(raw).hexdigest() == APPROVED_MANIFEST_SHA256,
+        len(raw) <= 16384 and sha256(raw).hexdigest() == pin,
         "manifest digest differs",
     )
     doc = decode(raw)
+    standard = doc.get("credential_policy") == transport.STANDARD
+    credentials = (
+        {"credential_policy", "standard_digest"}
+        if standard
+        else {"reader_digest", "writer_digest"}
+    )
     require(
         set(doc)
         == {
@@ -41,16 +47,19 @@ def bind(path: Path):
             "run_id",
             "starts",
             "expires",
-            "reader_digest",
-            "writer_digest",
             "claims",
         }
+        | credentials | ({"continuation"} if lineage else set())
         and type(doc["starts"]) is int
         and type(doc["expires"]) is int
         and type(doc["claims"]) is list
         and 1 <= len(doc["claims"]) <= 3,
         "invalid manifest",
     )
+    if lineage:
+        from .continuation import check_manifest
+        require(standard, "continuation requires standard custody")
+        check_manifest(*lineage, doc)
     try:
         require(
             all(
@@ -74,13 +83,16 @@ def bind(path: Path):
         doc["integration"],
         doc["starts"],
         doc["expires"],
-        doc["writer_digest"],
-        doc["reader_digest"],
+        doc["standard_digest"] if standard else doc["writer_digest"],
+        doc["standard_digest"] if standard else doc["reader_digest"],
         claims,
+        transport.STANDARD if standard else transport.RESTRICTED,
+        pin,
+        lineage[0] if lineage else None,
     )
     try:
         for claim in claims:
-            transport.validate_claim(transport.READ, claim)
+            transport.validate_claim(transport.READ, claim, check_clock=check_clock)
     except BaseException:
         transport.APPROVED_WINDOW = None
         raise

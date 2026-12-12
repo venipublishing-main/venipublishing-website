@@ -1,6 +1,6 @@
 """Use the accepted committed-claim dispatcher. External verification is observation-only."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -18,8 +18,13 @@ def _write_new(path, record):
         os.fsync(file.fileno())
 
 
-def _capture(duty, checkout):
+def _capture(duty, checkout, key):
     w, _ = transport.validate_claim(duty, checkout)
+    if w.credential_policy == transport.STANDARD:
+        require(
+            transport._active_call.get() == (w, duty, checkout),
+            "durable launcher required",
+        )
     root = w.journal_dir.resolve(strict=True)
     require(
         root.is_dir()
@@ -51,12 +56,13 @@ def _capture(duty, checkout):
     else:
         raise transport.ContractError("case call budget exhausted")
     try:
-        response = transport._exchange(duty, checkout)
+        response = transport._exchange(duty, checkout, key=key)
     except transport.ContractError as exc:
-        # All transport errors exposed here have static messages or a validated HTTP code.
-        _write_new(
-            root / (stem + ".error.json"), {"outcome": "unresolved", "reason": str(exc)}
-        )
+        record = {"outcome": "unresolved", "reason": str(exc)}
+        detail = getattr(exc, "provider_detail", None)
+        if detail:
+            record["provider_error"] = detail
+        _write_new(root / (stem + ".error.json"), record)
         raise
     receipt = transport.observation_receipt(w, duty, checkout, response)
     _write_new(root / (stem + ".receipt.json"), receipt)
@@ -66,9 +72,10 @@ def _capture(duty, checkout):
 @dataclass(frozen=True)
 class _Writer:
     integration: str
+    key: str | None = field(repr=False)
 
     def initialize(self, checkout):
-        response, _ = _capture(transport.WRITE, checkout)
+        response, _ = _capture(transport.WRITE, checkout, self.key)
         return response.data["authorization_url"]
 
 
@@ -80,13 +87,19 @@ def _approved(integration, reference):
     return claims[0]
 
 
-def dispatch_once(store, integration, reference):
+def dispatch_once(store, integration, reference, *, key=None):
     """Use only a dedicated disposable store. A transport or receipt failure leaves the claim consumed."""
-    transport.validate_claim(transport.WRITE, _approved(integration, reference))
-    return dispatch(store, _Writer(integration), integration, reference)
-
-
-def observe_once(integration, reference):
     claim = _approved(integration, reference)
-    _, receipt = _capture(transport.READ, claim)
+    w, _ = transport.validate_claim(transport.WRITE, claim)
+    if w.credential_policy == transport.STANDARD:
+        require(
+            transport._active_call.get() == (w, transport.WRITE, claim),
+            "durable launcher required",
+        )
+    return dispatch(store, _Writer(integration, key), integration, reference)
+
+
+def observe_once(integration, reference, *, key=None):
+    claim = _approved(integration, reference)
+    _, receipt = _capture(transport.READ, claim, key)
     return receipt

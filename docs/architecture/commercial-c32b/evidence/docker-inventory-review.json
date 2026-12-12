@@ -1,0 +1,22 @@
+{
+  "previous_sample": {
+    "before": 116,
+    "after": 115,
+    "unrelated_ids_disappeared": 1,
+    "fixture_label_cleanup": true,
+    "interval_utc": [
+      "2026-12-11T10:34:05Z",
+      "2026-12-11T10:34:44Z"
+    ]
+  },
+  "retained_host_log": {
+    "matching_lines": 93,
+    "remove_messages": 5,
+    "visible_container_delete_requests": 0,
+    "notes": "The Docker backend log includes bind/forward, expose and other activity. No attributable deletion of the absent container was established."
+  },
+  "retained_vm_logs": "Rotated December 12 logs do not cover the December 11 measurement. Later memory pressure does not identify the cause of the earlier difference.",
+  "checks_today": "Docker context pinned to the local Linux named pipe. Engine inspect and a PostgreSQL handshake initially timed out. The engine recovered without an operator restart. Repeated current S01 read-only financial, admission and ownership checks passed.",
+  "conclusion": "Cause and actor for the historical inventory difference remain undetermined. No global inventory preservation claim.",
+  "actions": "Read-only investigation. No stop, restart, prune, removal or reconfiguration of unrelated containers."
+}
