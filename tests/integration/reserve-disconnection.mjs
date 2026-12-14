@@ -179,7 +179,9 @@ try {
   }
   await context.route('**/*', serveLocalWebsite);
   await page.goto(site + '/account/settings/#connected-applications');
-  assert.equal(await page.getByRole('heading', { name: 'Connected applications' }).isVisible(), false);
+  const reserveCard = page.locator('#connected-applications');
+  assert.equal(await reserveCard.count(), 1);
+  assert.equal(await reserveCard.isVisible(), false);
   async function signInWebsite(tab) {
     const signedIn = await tab.evaluate(async session => {
       const { error } = await window.veniAccount.client.auth.setSession(session);
@@ -189,7 +191,7 @@ try {
   }
   await signInWebsite(page);
   const disconnect = page.getByRole('button', { name: 'Disconnect Reserve staging', exact: true });
-  const status = page.locator('[data-connection-status]');
+  const status = reserveCard.locator('[data-connection-status]');
   function controls(tab) {
     const dialog = tab.getByRole('dialog', { name: 'Disconnect Reserve staging on all devices?', exact: true });
     return {
@@ -251,11 +253,12 @@ try {
   await ui.cancel.press('Tab');
   assert.ok(await focused(ui.confirm));
   await ui.confirm.press('Enter');
-  await page.getByRole('button', { name: 'Retry', exact: true }).waitFor();
+  const retry = reserveCard.getByRole('button', { name: 'Retry', exact: true });
+  await retry.waitFor();
   assert.match(await status.textContent(), /Could not confirm disconnection/);
   assert.equal(deletes, 1, 'one failed attempt');
   await checkDevices();
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await retry.click();
   await ui.open.waitFor();
   assert.equal(deletes, 1, 'Retry only checks the grant');
   await Promise.all([ui.open.click(), peerUI.open.click()]);
@@ -263,7 +266,7 @@ try {
   try {
     await ui.confirm.dblclick();
     await Promise.race([successfulDelete.promise, delay(5000).then(() => { throw new Error('expected explicit DELETE'); })]);
-    assert.ok(await page.locator('[data-confirm-disconnection]').isDisabled());
+    assert.ok(await ui.confirm.isDisabled());
     assert.match(await status.innerText(), /Disconnecting/);
     // This tab explicitly confirms too, while the first request is in flight.
     await peerUI.confirm.click();
