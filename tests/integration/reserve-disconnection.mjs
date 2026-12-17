@@ -266,7 +266,8 @@ try {
   try {
     await ui.confirm.dblclick();
     await Promise.race([successfulDelete.promise, delay(5000).then(() => { throw new Error('expected explicit DELETE'); })]);
-    assert.ok(await ui.confirm.isDisabled());
+    // The dialog closes before the request completes, so its button is hidden from role queries.
+    assert.ok(await reserveCard.locator('[data-confirm-disconnection]').isDisabled());
     assert.match(await status.innerText(), /Disconnecting/);
     // This tab explicitly confirms too, while the first request is in flight.
     await peerUI.confirm.click();
