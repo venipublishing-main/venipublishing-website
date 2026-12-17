@@ -47,6 +47,7 @@ function cookie(response, name) {
 const admin = { ...json, apikey: state.SERVICE_ROLE_KEY, ...bearer(state.SERVICE_ROLE_KEY) };
 const clients = '/auth/v1/admin/oauth/clients';
 const registrations = [];
+let approvedClient;
 async function register(name, redirectUri = callback) {
   const registration = await payload(await auth(clients, { method: 'POST', headers: admin,
     body: JSON.stringify({ client_name: name, redirect_uris: [redirectUri], client_type: 'confidential',
@@ -63,6 +64,26 @@ async function register(name, redirectUri = callback) {
   assert.ok(registration.client_secret, 'confidential credential received');
   return registration;
 }
+// Only the disposable Reserve client can be an operator. Its Account grant
+// is managed independently of this local approval row.
+function setReserveApproval(id, approved) {
+  assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+  const input = approved
+    ? "insert into reserve_internal.oauth_clients (client_id) values (:'client_id') returning client_id;"
+    : "delete from reserve_internal.oauth_clients where client_id = :'client_id' returning client_id;";
+  const changed = execFileSync('docker', ['exec', '-i', 'supabase_db_veni_disconnect_1118',
+    'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'client_id=' + id, '-U', 'postgres'],
+    { input, encoding: 'utf8' });
+  assert.equal(changed.trim(), id, 'change exactly the local Reserve approval');
+  approvedClient = approved ? id : undefined;
+}
+async function checkAccess(token, label, { direct = false, operator = false } = {}) {
+  const rpc = name => auth('/rest/v1/rpc/' + name, {
+    method: 'POST', headers: { ...json, ...bearer(token) }, body: '{}',
+  }).then(response => payload(response, label + ' ' + name));
+  assert.equal(await rpc('veni_account_is_direct_session'), direct, label + ' direct Account access');
+  assert.equal(await rpc('reserve_current_reserve_user'), operator ? websiteUser : null, label + ' Reserve access');
+}
 const varsFile = resolve(reserve, '.dev.vars');
 let server, browser, websiteUser, ownsVars = false;
 try {
@@ -71,6 +92,7 @@ try {
   const primary = await register('Isolated Reserve staging');
   const other = await register('Isolated control application');
   const performance = await register('Veni Performance staging', site + '/performance/callback');
+  setReserveApproval(primary.client_id, true);
   const vars = { SUPABASE_URL: provider, SUPABASE_PUBLISHABLE_KEY: state.PUBLISHABLE_KEY,
     VENI_ACCOUNT_MODE: 'shared', VENI_OAUTH_CLIENT_ID: primary.client_id,
     VENI_OAUTH_CLIENT_SECRET: primary.client_secret, VENI_OAUTH_COOKIE_KEY: randomBytes(32).toString('base64url') };
@@ -145,6 +167,13 @@ try {
   const control = await token(other, true);
   const performanceToken = await token(performance, true);
   assert.equal((await auth('/auth/v1/user', { headers: bearer(performanceToken) })).status, 200);
+  async function checkNonOperators() {
+    await checkAccess(identity.access_token, 'Website', { direct: true });
+    await checkAccess(control, 'Control');
+    await checkAccess(performanceToken, 'Performance');
+  }
+  await checkNonOperators();
+  await checkAccess(jwt, 'Reserve', { operator: true });
   const target = '/api/tenants/' + randomUUID() + '/business-settings';
   const settings = () => app(target, { headers: bearer(jwt) });
   assert.equal((await settings()).status, 404, 'live session, no such tenant');
@@ -255,6 +284,17 @@ try {
   }
   await checkCards(true, true);
   assert.equal(await perfUI.status.innerText(), 'Performance staging is connected.');
+  // Withdrawing operator approval must not revoke either Account grant.
+  setReserveApproval(primary.client_id, false);
+  try {
+    await checkAccess(jwt, 'Unapproved Reserve');
+    await page.reload();
+    await checkCards(true, true);
+  } finally {
+    setReserveApproval(primary.client_id, true);
+  }
+  await checkAccess(jwt, 'Reapproved Reserve', { operator: true });
+  console.log('PASS only the approved Reserve client has operator access. Both grants survive approval withdrawal and restoration.');
   const focused = locator => locator.evaluate(el => el === document.activeElement);
   async function checkDevices() {
     for (const headers of [a, b]) {
@@ -354,10 +394,7 @@ try {
   }
   assert.equal((await settings()).status, 403, 'previously issued Reserve JWT is unauthorized');
   assert.equal((await auth('/auth/v1/user', { headers: bearer(control) })).status, 200);
-  const activeControl = await auth('/rest/v1/rpc/reserve_current_reserve_user', {
-    method: 'POST', headers: { ...json, ...bearer(control) }, body: '{}',
-  });
-  assert.ok((await payload(activeControl, 'control app session lookup')) === websiteUser);
+  await checkNonOperators();
   await page.reload();
   await ui.card.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
   await checkCards(false, true);
@@ -385,8 +422,11 @@ try {
   assert.deepEqual(afterPerformance.grants.sort(), [primary.client_id, other.client_id].sort());
   assert.equal((await app('/api/workspace/session', { headers: reconnected })).status, 200);
   assert.equal((await auth('/auth/v1/user', { headers: bearer(control) })).status, 200);
+  await checkAccess(control, 'Control after Performance disconnect');
+  await checkAccess(identity.access_token, 'Website after Performance disconnect', { direct: true });
   // Inspect the next authorization without consenting or recreating a grant.
   await token(performance, true, false);
+  console.log('PASS direct Account access and Reserve admission remain separate through both disconnections.');
   console.log('PASS GoTrue v2.198.0 with three isolated grants. Dismissals sent zero DELETEs. One simulated failure, one successful revocation per product.');
   console.log('PASS connected badges and disabled Connect after reload in both directions. Website, sibling and control sessions retained.');
   console.log('PASS two Reserve Worker sessions and bearer denied after revocation. Reconnection required fresh consent and returned an empty workspace.');
@@ -394,6 +434,7 @@ try {
   await browser?.close();
   server?.kill();
   if (ownsVars) unlinkSync(varsFile);
+  if (approvedClient) setReserveApproval(approvedClient, false);
   for (const id of registrations) await auth(clients + '/' + id, { method: 'DELETE', headers: admin });
   if (websiteUser) await auth('/auth/v1/admin/users/' + websiteUser, { method: 'DELETE', headers: admin });
 }

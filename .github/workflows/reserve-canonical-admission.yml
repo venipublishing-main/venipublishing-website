@@ -1,0 +1,84 @@
+name: Reserve canonical admission
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/reserve-canonical-admission.yml'
+      - 'scripts/prepare-reserve-admission.py'
+      - 'supabase/migrations/**'
+      - 'tests/integration/reserve-account-admission.mjs'
+      - 'tests/integration/reserve-public-actor.mjs'
+      - 'tests/integration/fixtures/reserve-59-canonical.patch'
+permissions:
+  contents: read
+jobs:
+  admission:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [upgrade, workspace]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: website
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: venipublishing-main/venipublishing-website-preview
+          ref: ae1c4929ce8d8aaa954eacfe9b4494bfb2924301
+          path: arcana
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: venipublishing-main/veni-reserve
+          ref: 4fed5e5a253ee04dcdcd9d99f2b0844bede637de
+          path: reserve
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: reserve/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the pinned Reserve checkout and adapt only loopback fixtures
+        run: |
+          pnpm --dir reserve install --frozen-lockfile
+          git -C reserve apply --check ../website/tests/integration/fixtures/reserve-59-canonical.patch
+          git -C reserve apply ../website/tests/integration/fixtures/reserve-59-canonical.patch
+      - name: Prepare and replay the combined ledger
+        run: |
+          stack="$RUNNER_TEMP/canonical"
+          python website/scripts/prepare-reserve-admission.py arcana reserve "$stack" "${{ matrix.mode }}"
+          reserve/node_modules/.bin/supabase start --workdir "$stack" -x realtime,storage-api,imgproxy,studio,postgres-meta,mailpit,edge-runtime,logflare,vector,supavisor > /dev/null
+      - name: Populated migration, withdrawal, M1/M2 paths, onboarding and sibling authority
+        if: matrix.mode == 'upgrade'
+        working-directory: reserve
+        run: |
+          node local/workspace/admission-acceptance.mjs "$RUNNER_TEMP/canonical"
+          node ../website/tests/integration/reserve-account-admission.mjs "$RUNNER_TEMP/canonical"
+      - name: Operator availability, booking, lifecycle, rollback and public customer recovery
+        if: matrix.mode == 'upgrade'
+        working-directory: reserve
+        run: |
+          node local/practitioner-schedules/engine-acceptance.mjs "$RUNNER_TEMP/canonical"
+          node ../website/tests/integration/reserve-public-actor.mjs "$RUNNER_TEMP/canonical"
+      - name: Clean-install workspace, Website profile and Arcana browser journey
+        if: matrix.mode == 'workspace'
+        working-directory: reserve
+        run: |
+          npm install --prefix .tmp/edge playwright-core@1.61.1
+          .tmp/edge/node_modules/.bin/playwright-core install --with-deps chromium
+          node local/shared-workspace-smoke.mjs "$RUNNER_TEMP/canonical" --account-compat --edge
+      - name: Verify the exact ledger and run security advisors
+        run: |
+          stack="$RUNNER_TEMP/canonical"
+          project=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' "$stack/supabase/config.toml")
+          docker exec "supabase_db_$project" psql -XAtq -U postgres -c 'select version from supabase_migrations.schema_migrations order by version' > "$stack/installed"
+          diff -u "$stack/expected-versions" "$stack/installed"
+          reserve/node_modules/.bin/supabase db advisors --workdir "$stack" --local --type security --level warn --fail-on error
+      - if: always()
+        run: |
+          stack="$RUNNER_TEMP/canonical"
+          if test -f "$stack/supabase/config.toml"; then reserve/node_modules/.bin/supabase stop --workdir "$stack" --no-backup; fi

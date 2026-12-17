@@ -8,6 +8,7 @@ on:
       - 'assets/js/connected-applications.mjs'
       - 'assets/js/veni-account.js'
       - 'assets/js/veni-oauth-clients.js'
+      - 'supabase/migrations/*_reserve_canonical_product_admission.sql'
       - 'tests/integration/reserve-disconnection.mjs'
       - 'tests/integration/real-auth-stack/supabase/config.toml'
 
@@ -26,8 +27,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: venipublishing-main/veni-reserve
-          ref: 3218fbaa0a89097be9205225ef57423ac5d497fa
+          ref: 756e25a8919eae41964ece4e836388fa0dbd3a8a
           path: reserve
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: venipublishing-main/venipublishing-website-preview
+          ref: ae1c4929ce8d8aaa954eacfe9b4494bfb2924301
+          path: website-preview
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -46,11 +53,19 @@ jobs:
           mkdir -p "$stack/supabase/.temp"
           sed 's/veni_consolidation_1117/veni_disconnect_1118/' website/tests/integration/real-auth-stack/supabase/config.toml > "$stack/supabase/config.toml"
           cp -r website/supabase/migrations "$stack/supabase/"
+          migrations="$stack/supabase/migrations"
+          mv "$migrations/20260903_001_veni_account_foundation.sql" "$migrations/20260903070000_fixture_account_foundation.sql"
+          cp website-preview/supabase/migrations/20260903072229_arcana_stage3_pilot_foundation.sql "$migrations/"
           echo v2.198.0 > "$stack/supabase/.temp/gotrue-version"
           reserve/node_modules/.bin/supabase start --workdir "$stack" -x studio,realtime,storage-api,imgproxy,edge-runtime,postgres-meta,mailpit > /dev/null
       - name: Verify disconnection and the empty workspace
         working-directory: website
         run: |
           node tests/integration/reserve-disconnection.mjs "$RUNNER_TEMP/disconnect" ../reserve "$RUNNER_TEMP/browser"
+          versions="$RUNNER_TEMP/disconnect/supabase/migrations"
+          for file in "$versions"/*.sql; do basename "$file" | cut -d_ -f1; done | sort > "$RUNNER_TEMP/disconnect-expected"
+          test "$(wc -l < "$RUNNER_TEMP/disconnect-expected")" -eq 18
+          docker exec supabase_db_veni_disconnect_1118 psql -XAtq -U postgres -c 'select version from supabase_migrations.schema_migrations order by version' > "$RUNNER_TEMP/disconnect-installed"
+          diff -u "$RUNNER_TEMP/disconnect-expected" "$RUNNER_TEMP/disconnect-installed"
           counts=$(docker exec supabase_db_veni_disconnect_1118 psql -U postgres -Atc 'select (select count(*) from reserve.tenants), (select count(*) from reserve.users), (select count(*) from auth.users)')
           test "$counts" = '0|0|0'
