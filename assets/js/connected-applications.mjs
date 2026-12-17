@@ -11,6 +11,8 @@ export function initConnectedApplications(win, doc) {
 function initProduct(win, doc, section, application, label, dialogSelector) {
   if (!section || section.dataset.connectionsInitialized) return;
   const status = section.querySelector("[data-connection-status]");
+  const badge = section.querySelector("[data-connected-badge]");
+  const connectNotice = section.querySelector("[data-connect-notice]");
   const disconnect = section.querySelector("[data-open-disconnection]");
   const retry = section.querySelector("[data-retry-connections]");
   const panel = section.querySelector(dialogSelector);
@@ -31,8 +33,10 @@ function initProduct(win, doc, section, application, label, dialogSelector) {
   let generation = 0;
   let revoking = false;
 
-  function show(message, connected = false, canRetry = false) {
+  function show(message, connected = null, canRetry = false) {
     status.textContent = message;
+    if (badge) badge.hidden = connected !== true;
+    if (connectNotice) connectNotice.hidden = connected !== false;
     disconnect.hidden = !connected;
     retry.hidden = !canRetry;
   }
@@ -51,7 +55,7 @@ function initProduct(win, doc, section, application, label, dialogSelector) {
       if (current !== generation) return;
       show(connected ? label + " is connected." : label + " is disconnected.", connected);
     } catch {
-      if (current === generation) show("Could not check your connections.", false, true);
+      if (current === generation) show("Could not check your connections.", null, true);
     }
   }
 
@@ -82,13 +86,13 @@ function initProduct(win, doc, section, application, label, dialogSelector) {
       const connected = await hasGrant();
       if (current !== generation) return;
       if (!connected) {
-        show(label + " is disconnected.");
+        show(label + " is disconnected.", false);
         return;
       }
       const result = await auth.oauth.revokeGrant({ clientId });
       if (current !== generation) return;
       if (result.error !== null || !result.data) throw new Error();
-      show(label + " disconnected on all devices.");
+      show(label + " disconnected on all devices.", false);
     }
     try {
       // Serialize explicit confirmations across tabs in the same browser profile.
@@ -101,7 +105,7 @@ function initProduct(win, doc, section, application, label, dialogSelector) {
     } catch {
       // The response may have been lost after the provider committed. A retry
       // reads the user's grants again before presenting another confirmation.
-      if (current === generation) show("Could not confirm disconnection. Retry to check your connection.", false, true);
+      if (current === generation) show("Could not confirm disconnection. Retry to check your connection.", null, true);
     } finally {
       if (current === generation) revoking = false;
     }
