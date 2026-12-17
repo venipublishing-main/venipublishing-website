@@ -66,4 +66,16 @@
 .ve .ve-detail p { margin: .1rem 0; font: .875rem/1.35 var(--brand-font-ui); color: var(--ink); }
 .ve-family-row { margin-top: .45rem; flex-wrap: wrap; font-size: .8rem; gap: .35rem; }
 .ve-family-row button { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid #8a9489; background: #fffdf8; color: var(--ink); border-radius: .4rem; min-height: 2rem; padding: .15rem .4rem; }
+/* The map is dark, but the family buttons sit on paper. Keep selection distinct from focus. */
+.ve .ve-family-row [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+  outline-color: var(--ink);
+}
+.ve .ve-family-row button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--paper);
+}
 .ve-inspector a { display: inline-block; margin-top: .45rem; color: var(--ink); text-decoration: underline; }

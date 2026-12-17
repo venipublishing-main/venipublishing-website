@@ -1,4 +1,4 @@
-#connected-platforms { scroll-margin-top: 6rem; }
+#connected-platforms, #connected-applications, #performance-connection { scroll-margin-top: 6rem; }
 #connected-platforms .account-settings-card { margin-block: 1rem; }
 #connected-platforms h3:has(img) {
   display: flex;
