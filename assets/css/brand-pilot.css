@@ -1,0 +1,82 @@
+:root {
+  --ui-header: #0e2f2b;
+  --ui-header-text: #f6efdf;
+  --ui-accent: #b88a3c;
+  --ui-action-text: #000;
+  --ui-focus-inner: #fff;
+  --ui-focus-outer: #111827;
+  --brand-font-display: "Cinzel", Georgia, serif;
+  --brand-font-editorial: "EB Garamond", Georgia, serif;
+  --brand-font-ui: "Source Sans 3", system-ui, sans-serif;
+}
+
+body { font-family: var(--brand-font-ui); }
+.hero-copy h1, .account-page-hero h1 { font-family: var(--brand-font-display); }
+.hero-copy .lead, .account-page-hero .lead { font-family: var(--brand-font-editorial); }
+
+.site-header, .account-page-hero {
+  color: var(--ui-header-text);
+  background: var(--ui-header);
+}
+.site-header::after { display: none; }
+
+.site-header .brand img {
+  width: clamp(2.6rem, 4vw, 3.15rem);
+  height: auto;
+}
+.site-header .brand-copy strong { font-family: var(--brand-font-display); }
+.site-header .brand-copy small { color: var(--ui-header-text); }
+
+.orbit-core { background: var(--ui-header-text); }
+.orbit-core img { width: 76%; max-width: 8rem; }
+.footer-brand img[src$="publishing-emblem.svg"] {
+  background: var(--ui-header-text);
+  border-radius: 50%;
+  padding: .3rem;
+  object-fit: contain;
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  margin-bottom: .65rem;
+}
+.account-identity img {
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: .35rem;
+  object-fit: contain;
+  background: var(--ui-header-text);
+  border-radius: 50%;
+}
+.account-identity .eyebrow { color: var(--ui-header-text); margin: 0; }
+.account-identity .eyebrow::before { display: none; }
+
+.hero .btn-bronze {
+  color: var(--ui-action-text);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.hero .btn-secondary {
+  color: var(--ui-header-text);
+  background: var(--ui-header);
+  border-color: var(--ui-accent);
+}
+.hero .btn-secondary:hover { text-decoration: underline; }
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ui-focus-outer);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ui-focus-inner);
+}
+
+
+.section-dark .section-head .eyebrow,
+.section-dark .section-head p {
+  color: var(--ui-header-text);
+}
+
+.section-dark .platform-card-body h3 {
+  color: var(--ui-header);
+}
