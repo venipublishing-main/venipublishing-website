@@ -1,0 +1,19 @@
+#connected-platforms, #connected-applications, #performance-connection { scroll-margin-top: 6rem; }
+#connected-platforms .account-settings-card { margin-block: 1rem; }
+#connected-platforms h3:has(img) {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+#connected-platforms img { width: 3rem; height: 3rem; object-fit: contain; }
+#connected-platforms h3 small { display: block; font: 600 .85rem/1.5 system-ui, sans-serif; }
+#connected-platforms h3 { flex-wrap: wrap; }
+.connection-badge {
+  padding: .35rem .7rem;
+  border-radius: 1rem;
+  color: #fff;
+  background: #0e503b;
+  font: 700 .875rem/1.25 system-ui, sans-serif;
+}
+.connect-notice p { margin: .5rem 0 0; }
+.connect-notice button:disabled { color: #414c44; background: #e7e8e0; cursor: not-allowed; opacity: 1; }
