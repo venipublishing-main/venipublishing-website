@@ -8,7 +8,7 @@ export async function checkExplorer(page, site) {
   const choice = page.locator('#ve-choice');
   const motion = page.locator('.ve-motion');
   const track = page.locator('.ve-track').first();
-  const selected = page.locator('#ve-family [data-identity="reserve"][aria-pressed="true"]');
+  const selected = page.locator('#ve-family [data-identity="reserve"][data-selected]');
   const ink = 'rgb(14, 47, 43)';
   const paper = 'rgb(246, 239, 223)';
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -17,14 +17,14 @@ export async function checkExplorer(page, site) {
     await page.goto(site + '/');
     await page.locator('.ve[data-is-ready]').waitFor();
     assert.equal(await choice.locator('option').count(), 20);
-    assert.equal(await page.locator('.ve-core[aria-pressed="true"]').evaluate(el =>
+    assert.equal(await page.locator('.ve-core[data-selected]').evaluate(el =>
       getComputedStyle(el).outlineColor), 'rgb(245, 206, 126)');
     await motion.click();
     assert.equal(await track.evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
     await motion.click();
     assert.equal(await track.evaluate(el => getComputedStyle(el).animationPlayState), 'running');
     await choice.selectOption('reserve');
-    assert.equal(await page.locator('#ve-link').getAttribute('href'), '#veni-reserve');
+    assert.equal(await page.locator('#ve-link').getAttribute('href'), '/flow/reserve/');
     assert.deepEqual(await selected.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.outlineColor, style.backgroundColor, style.color,
@@ -34,13 +34,26 @@ export async function checkExplorer(page, site) {
       const rect = el.getBoundingClientRect();
       return rect.left >= 0 && rect.right <= innerWidth;
     }), 'selected family control fits the viewport');
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.equal(await page.locator('.ve [aria-pressed]').count(), 0);
     await choice.press('Tab');
+    assert.ok(await page.locator('#ve-link').evaluate(el =>
+      el === document.activeElement && el.matches(':focus-visible')));
+    await page.keyboard.press('Tab');
     assert.ok(await selected.evaluate(el => el === document.activeElement && el.matches(':focus-visible') &&
       getComputedStyle(el).outlineWidth === '3px'), 'keyboard focus is distinct from selection');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    assert.equal(await choice.inputValue(), 'performance');
-    assert.ok(await choice.evaluate(el => document.activeElement === el), 'selection restores focus');
+    await page.waitForURL(site + '/flow/performance/');
+    await page.goBack();
+    await choice.press('Home');
+    await choice.press('ArrowDown');
+    assert.equal(await choice.inputValue(), 'account');
+    assert.ok(await choice.evaluate(el => document.activeElement === el), 'inspection keeps focus');
+    assert.equal(await page.locator('#ve-link').getAttribute('href'), '/account/');
+    await page.locator('.hero-copy a[href="#veni-reserve"]').click();
+    await page.waitForURL(site + '/#veni-reserve');
+    assert.equal(await page.locator('#veni-reserve').count(), 1);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await motion.waitFor({ state: 'hidden' });
     assert.equal(await track.evaluate(el => getComputedStyle(el).animationName), 'none');
