@@ -43,9 +43,24 @@ export async function checkExplorer(page, site) {
     assert.ok(await selected.evaluate(el => el === document.activeElement && el.matches(':focus-visible') &&
       getComputedStyle(el).outlineWidth === '3px'), 'keyboard focus is distinct from selection');
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await page.waitForURL(site + '/flow/performance/');
+    const performanceUrl = site + '/flow/performance/';
+    const [response] = await Promise.all([
+      page.waitForResponse(res => res.url() === performanceUrl &&
+        res.request().isNavigationRequest() && res.request().resourceType() === 'document' &&
+        res.frame() === page.mainFrame()),
+      page.keyboard.press('Enter')
+    ]);
+    assert.equal(response.status(), 200, 'Performance document must return HTTP 200');
+    await page.waitForURL(performanceUrl);
+    const heading = page.getByRole('heading', { level: 1, name: 'Veni Performance', exact: true });
+    assert.ok(await heading.isVisible(), 'Veni Performance heading must be visible');
+    const flow = page.getByRole('navigation', { name: 'Breadcrumb' })
+      .getByRole('link', { name: 'Veni Flow', exact: true });
+    assert.ok(await flow.isVisible(), 'Veni Flow breadcrumb must be visible');
+    assert.equal(await flow.getAttribute('href'), '/flow/', 'Performance parent must be Veni Flow');
     await page.goBack();
+    assert.equal(page.url(), site + '/');
+    await page.locator('.ve[data-is-ready]').waitFor();
     await choice.press('Home');
     await choice.press('ArrowDown');
     assert.equal(await choice.inputValue(), 'account');
