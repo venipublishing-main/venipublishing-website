@@ -47,6 +47,7 @@ function cookie(response, name) {
 const admin = { ...json, apikey: state.SERVICE_ROLE_KEY, ...bearer(state.SERVICE_ROLE_KEY) };
 const clients = '/auth/v1/admin/oauth/clients';
 const registrations = [];
+let approvedClient, performanceClient;
 async function register(name, redirectUri = callback) {
   const registration = await payload(await auth(clients, { method: 'POST', headers: admin,
     body: JSON.stringify({ client_name: name, redirect_uris: [redirectUri], client_type: 'confidential',
@@ -63,6 +64,61 @@ async function register(name, redirectUri = callback) {
   assert.ok(registration.client_secret, 'confidential credential received');
   return registration;
 }
+// Only the disposable Reserve client can be an operator. Its Account grant
+// is managed independently of this local approval row.
+function setReserveApproval(id, approved) {
+  assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+  const input = approved
+    ? "insert into reserve_internal.oauth_clients (client_id) values (:'client_id') returning client_id;"
+    : "delete from reserve_internal.oauth_clients where client_id = :'client_id' returning client_id;";
+  const changed = execFileSync('docker', ['exec', '-i', 'supabase_db_veni_disconnect_1118',
+    'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'client_id=' + id, '-U', 'postgres'],
+    { input, encoding: 'utf8' });
+  assert.equal(changed.trim(), id, 'change exactly the local Reserve approval');
+  approvedClient = approved ? id : undefined;
+}
+async function checkAccess(token, label, { direct = false, operator = false } = {}) {
+  const rpc = name => auth('/rest/v1/rpc/' + name, {
+    method: 'POST', headers: { ...json, ...bearer(token) }, body: '{}',
+  }).then(response => payload(response, label + ' ' + name));
+  assert.equal(await rpc('veni_account_is_direct_session'), direct, label + ' direct Account access');
+  assert.equal(await rpc('reserve_current_reserve_user'), operator ? websiteUser : null, label + ' Reserve access');
+}
+// Match reserve-account-admission.mjs: evaluate routing once on a genuine
+// OAuth session without enabling a hook. Replay the same routed claims even
+// if Auth removes the session, so a routing failure cannot pass as revocation.
+function fixtureSql(role, input) {
+  return execFileSync('docker', ['exec', '-i', 'supabase_db_veni_disconnect_1118',
+    'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -h 127.0.0.1 "$@"', 'psql',
+    '-XqAt', '-U', role, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose'],
+    { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+}
+function performanceWorkspace(token, clientId) {
+  const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'));
+  assert.equal(claims.sub, websiteUser);
+  assert.equal(claims.client_id, clientId);
+  assert.equal(claims.role, 'authenticated', 'Auth hook remains disabled');
+  for (const id of [websiteUser, clientId, claims.session_id]) {
+    assert.match(id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+  }
+  // The migration already supplies the product. Only enrol this fixture user.
+  assert.equal(fixtureSql('postgres', `begin;
+    insert into performance_internal.oauth_clients values ('${clientId}');
+    insert into veni_account_routing.oauth_clients values ('${clientId}', 'performance_api');
+    insert into public.entitlements(user_id, product_id)
+      select '${websiteUser}', id from public.products where slug = 'veni-performance' returning user_id;
+    commit;`), websiteUser);
+  performanceClient = clientId;
+  const literal = value => JSON.stringify(value).replaceAll("'", "''");
+  const event = literal({ user_id: websiteUser, claims });
+  const { claims: routed } = JSON.parse(fixtureSql('supabase_auth_admin', `begin;
+    select veni_account_routing.access_token('${event}'); rollback;`));
+  assert.deepEqual(routed, { ...claims, role: 'performance_api' });
+  const query = `begin; set local role performance_api;
+    set local request.jwt.claims = '${literal(routed)}';
+    select public.performance_workspace(); rollback;`;
+  return () => JSON.parse(fixtureSql('authenticator', query));
+}
 const varsFile = resolve(reserve, '.dev.vars');
 let server, browser, websiteUser, ownsVars = false;
 try {
@@ -71,6 +127,7 @@ try {
   const primary = await register('Isolated Reserve staging');
   const other = await register('Isolated control application');
   const performance = await register('Veni Performance staging', site + '/performance/callback');
+  setReserveApproval(primary.client_id, true);
   const vars = { SUPABASE_URL: provider, SUPABASE_PUBLISHABLE_KEY: state.PUBLISHABLE_KEY,
     VENI_ACCOUNT_MODE: 'shared', VENI_OAUTH_CLIENT_ID: primary.client_id,
     VENI_OAUTH_CLIENT_SECRET: primary.client_secret, VENI_OAUTH_COOKIE_KEY: randomBytes(32).toString('base64url') };
@@ -145,6 +202,13 @@ try {
   const control = await token(other, true);
   const performanceToken = await token(performance, true);
   assert.equal((await auth('/auth/v1/user', { headers: bearer(performanceToken) })).status, 200);
+  async function checkNonOperators() {
+    await checkAccess(identity.access_token, 'Website', { direct: true });
+    await checkAccess(control, 'Control');
+    await checkAccess(performanceToken, 'Performance');
+  }
+  await checkNonOperators();
+  await checkAccess(jwt, 'Reserve', { operator: true });
   const target = '/api/tenants/' + randomUUID() + '/business-settings';
   const settings = () => app(target, { headers: bearer(jwt) });
   assert.equal((await settings()).status, 404, 'live session, no such tenant');
@@ -255,6 +319,17 @@ try {
   }
   await checkCards(true, true);
   assert.equal(await perfUI.status.innerText(), 'Performance staging is connected.');
+  // Withdrawing operator approval must not revoke either Account grant.
+  setReserveApproval(primary.client_id, false);
+  try {
+    await checkAccess(jwt, 'Unapproved Reserve');
+    await page.reload();
+    await checkCards(true, true);
+  } finally {
+    setReserveApproval(primary.client_id, true);
+  }
+  await checkAccess(jwt, 'Reapproved Reserve', { operator: true });
+  console.log('PASS only the approved Reserve client has operator access. Both grants survive approval withdrawal and restoration.');
   const focused = locator => locator.evaluate(el => el === document.activeElement);
   async function checkDevices() {
     for (const headers of [a, b]) {
@@ -354,10 +429,7 @@ try {
   }
   assert.equal((await settings()).status, 403, 'previously issued Reserve JWT is unauthorized');
   assert.equal((await auth('/auth/v1/user', { headers: bearer(control) })).status, 200);
-  const activeControl = await auth('/rest/v1/rpc/reserve_current_reserve_user', {
-    method: 'POST', headers: { ...json, ...bearer(control) }, body: '{}',
-  });
-  assert.ok((await payload(activeControl, 'control app session lookup')) === websiteUser);
+  await checkNonOperators();
   await page.reload();
   await ui.card.getByText('Reserve staging is disconnected.', { exact: true }).waitFor();
   await checkCards(false, true);
@@ -371,11 +443,16 @@ try {
   await perfUI.cancel.click();
   assert.equal(performanceDeletes, 0, 'cancelling Performance never revokes');
   await checkCards(true, true);
+  const originalWorkspace = performanceWorkspace(performanceToken, performance.client_id);
+  assert.equal(originalWorkspace().user_id, websiteUser, 'authorised Performance workspace');
   await perfUI.open.click();
   await perfUI.confirm.click();
   await perfUI.card.getByText('Performance staging disconnected on all devices.', { exact: true }).waitFor();
   assert.equal(performanceDeletes, 1);
   assert.equal(deletes, 2);
+  assert.throws(originalWorkspace, error => error.status === 3 &&
+    /ERROR:\s+42501:\s+Performance access is required\s*$/m.test(error.stderr),
+    'the same protected Performance operation must deny the original session');
   await checkCards(true, false);
   assert.equal(await ui.status.innerText(), 'Reserve staging is connected.');
   await page.reload();
@@ -383,10 +460,17 @@ try {
   const afterPerformance = await readGrants();
   assert.equal(afterPerformance.user, websiteUser);
   assert.deepEqual(afterPerformance.grants.sort(), [primary.client_id, other.client_id].sort());
-  assert.equal((await app('/api/workspace/session', { headers: reconnected })).status, 200);
+  const sibling = await payload(await app('/api/workspace/session', { headers: reconnected }),
+    'Reserve after Performance disconnect');
+  assert.equal(sibling.user.id, websiteUser);
+  assert.deepEqual(sibling.tenants, []);
   assert.equal((await auth('/auth/v1/user', { headers: bearer(control) })).status, 200);
+  await checkAccess(control, 'Control after Performance disconnect');
+  await checkAccess(identity.access_token, 'Website after Performance disconnect', { direct: true });
   // Inspect the next authorization without consenting or recreating a grant.
   await token(performance, true, false);
+  console.log('PASS Performance workspace allowed then denied (42501) with identical routed claims. Fresh consent required.');
+  console.log('PASS direct Account access and Reserve admission remain separate through both disconnections.');
   console.log('PASS GoTrue v2.198.0 with three isolated grants. Dismissals sent zero DELETEs. One simulated failure, one successful revocation per product.');
   console.log('PASS connected badges and disabled Connect after reload in both directions. Website, sibling and control sessions retained.');
   console.log('PASS two Reserve Worker sessions and bearer denied after revocation. Reconnection required fresh consent and returned an empty workspace.');
@@ -394,6 +478,13 @@ try {
   await browser?.close();
   server?.kill();
   if (ownsVars) unlinkSync(varsFile);
+  if (approvedClient) setReserveApproval(approvedClient, false);
+  // Client retirement can be a soft delete. Remove both fixture registrations
+  // explicitly. The synthetic user's entitlement cascades on user deletion.
+  if (performanceClient) fixtureSql('postgres', `begin;
+    delete from veni_account_routing.oauth_clients where client_id = '${performanceClient}';
+    delete from performance_internal.oauth_clients where id = '${performanceClient}';
+    commit;`);
   for (const id of registrations) await auth(clients + '/' + id, { method: 'DELETE', headers: admin });
   if (websiteUser) await auth('/auth/v1/admin/users/' + websiteUser, { method: 'DELETE', headers: admin });
 }

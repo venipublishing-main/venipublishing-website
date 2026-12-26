@@ -1,0 +1,325 @@
+diff --git a/local/practitioner-schedules/acceptance-fixture.mjs b/local/practitioner-schedules/acceptance-fixture.mjs
+index fd6fef2..d3631a4 100644
+--- a/local/practitioner-schedules/acceptance-fixture.mjs
++++ b/local/practitioner-schedules/acceptance-fixture.mjs
+@@ -4,6 +4,7 @@ import { authorize, catalogueRecord, createBusiness, fixtureClock, newUser, ok,
+ // OAuth client are injected, in the loopback project guarded by fixture.mjs.
+ export async function withBusiness(run, sharedClient) {
+   const client = sharedClient ?? await registerClient(), owner = await newUser(), token = await authorize(client,owner.token);
++  sql(`insert into reserve_internal.oauth_clients values ('${uuid(client.client_id)}') on conflict do nothing`);
+   const {target} = await createBusiness(token,'UTC');
+   const write = (name,args) => rpc(token,name,{target,...args}).then(ok);
+   const record = (kind,key,attrs) => catalogueRecord(token,target,kind,key,attrs);
+@@ -18,7 +19,6 @@ export async function withBusiness(run, sharedClient) {
+     revision++;
+   }
+   try {
+-    sql("create or replace function reserve_internal.schedule_client_approved(client uuid) returns boolean language sql stable security invoker set search_path='' as $$select client='"+uuid(client.client_id)+"'::uuid$$");
+     fixtureClock('2026-03-01T00:00Z');
+     await write('save_booking_defaults',{expected:1,notice:0,horizon:3650});
+     const services = [], locations = [], people = [];
+@@ -48,6 +48,6 @@ export async function withBusiness(run, sharedClient) {
+     await run({target,token,client,owner,people,locations,services,write,setZone,addPerson});
+   } finally {
+     fixtureClock();
+-    sql("create or replace function reserve_internal.schedule_client_approved(client uuid) returns boolean language sql stable security invoker set search_path='' as $$select false$$");
++    if (!sharedClient) sql(`delete from reserve_internal.oauth_clients where client_id='${uuid(client.client_id)}'`);
+   }
+ }
+diff --git a/local/published-catalogue/catalogue.sql b/local/published-catalogue/catalogue.sql
+index 41ce82d..b141c7d 100644
+--- a/local/published-catalogue/catalogue.sql
++++ b/local/published-catalogue/catalogue.sql
+@@ -27,14 +27,13 @@ revoke all on reserve_sample.publication from public,anon,authenticated,service_
+ grant select on reserve_sample.publication to reserve_sample_catalogue_reader;
+ create policy reader on reserve_sample.publication for select to reserve_sample_catalogue_reader using(true);
+ 
+--- Matches PR #37 exactly. Never replace an installed Account adapter. The guarded fixture
+--- supplies a synthetic decision only in this disposable database, independently of the page.
+-create function reserve_internal.account_publish_entitlement(target uuid)
+-returns table(business_id uuid,product text,capability text,basis text,valid_from timestamptz,expires_at timestamptz,revoked_at timestamptz)
+-language sql stable security invoker set search_path='' as $$
+-  select null::uuid,null::text,null::text,null::text,null::timestamptz,null::timestamptz,null::timestamptz where false
+-$$;
+-revoke all on function reserve_internal.account_publish_entitlement(uuid) from public,anon,authenticated,service_role;
++-- Local publication reader may evaluate the existing Account decision only for
++-- a synthetic business that has an explicit publication row.
++grant usage on schema veni_account_entitlements to reserve_sample_catalogue_reader;
++grant select on veni_account_entitlements.reserve_publish_grants to reserve_sample_catalogue_reader;
++create policy sample_published_decision on veni_account_entitlements.reserve_publish_grants
++  for select to reserve_sample_catalogue_reader using (
++    exists (select from reserve_sample.publication where tenant_id=business_id));
+ grant execute on function reserve_internal.account_publish_entitlement(uuid) to reserve_sample_catalogue_reader;
+ 
+ grant select(tenant_id),delete on reserve_sample.publication to reserve_sample_catalogue_invalidator;
+diff --git a/local/published-catalogue/fixture.mjs b/local/published-catalogue/fixture.mjs
+index 9185f20..003c43c 100644
+--- a/local/published-catalogue/fixture.mjs
++++ b/local/published-catalogue/fixture.mjs
+@@ -37,7 +37,7 @@ export function install() {
+   );
+   assert.equal(
+     sql(
+-      "select to_regnamespace('reserve_sample') is null and to_regprocedure('reserve_internal.account_publish_entitlement(uuid)') is null",
++      "select to_regnamespace('reserve_sample') is null and to_regprocedure('reserve_internal.account_publish_entitlement(uuid)') is not null",
+     ),
+     "t",
+     "Fresh disposable database required",
+@@ -69,39 +69,19 @@ export function install() {
+   writeFileSync(keyFile, status.PUBLISHABLE_KEY);
+ }
+ 
+-// Only the loopback fixture can substitute the seven-field Account decision. There is no grant table or setter RPC.
++// Exercise the installed Account adapter with synthetic decisions. Revocation
++// and reapproval retain separate decision rows and use the existing booking fence.
+ export function decision(target, fields = {}) {
+-  assert.equal(
+-    sql("select to_regnamespace('reserve_sample') is not null"),
+-    "t",
+-  );
+-  const values = {
+-    business_id: target,
+-    product: "reserve",
+-    capability: "publish",
+-    basis: "free_pilot",
+-    valid_from: "2020-01-01T00:00:00Z",
+-    expires_at: "2099-01-01T00:00:00Z",
+-    revoked_at: null,
+-    ...fields,
+-  };
+-  const literal = (v) =>
+-    v === null ? "null" : "'" + String(v).replaceAll("'", "''") + "'";
+-  const args = Object.entries(values).map(
+-    ([k, v]) =>
+-      literal(v) +
+-      "::" +
+-      ({
+-        business_id: "uuid",
+-        product: "text",
+-        capability: "text",
+-        basis: "text",
+-      }[k] ?? "timestamptz"),
+-  );
+-  sql(`begin; update reserve_internal.operator_booking_gates g set generation=g.generation+1 where exists(select from reserve_sample.publication p where p.tenant_id=g.tenant_id);
+-    create or replace function reserve_internal.account_publish_entitlement(target uuid)
+-    returns table(business_id uuid,product text,capability text,basis text,valid_from timestamptz,expires_at timestamptz,revoked_at timestamptz)
+-    language sql stable security invoker set search_path='' as $$select ${args.join(",")} where target='${uuid(target)}'::uuid$$;commit`);
++  uuid(target);
++  assert.ok(Object.keys(fields).every(k => k === 'revoked_at'));
++  sql(`begin;
++    update reserve_internal.operator_booking_gates set generation=generation+1 where tenant_id='${target}';
++    insert into veni_account_entitlements.organizations values ('${target}') on conflict do nothing;
++    insert into veni_account_entitlements.reserve_businesses values ('${target}','${target}') on conflict do nothing;
++    update veni_account_entitlements.reserve_publish_grants set revoked_at=now() where business_id='${target}' and revoked_at is null;
++    ${fields.revoked_at ? '' : `insert into veni_account_entitlements.reserve_publish_grants values
++      (gen_random_uuid(),'${target}','${target}','free_pilot', now()-interval '1 minute',now()+interval '1 day',null);`}
++    commit`);
+ }
+ export function approve(target, publishedSlug = slug) {
+   assert([slug, "parity-studio"].includes(publishedSlug));
+@@ -118,6 +98,7 @@ export async function seed(published = true) {
+   const user = await newUser(),
+     client = await registerClient(),
+     token = await authorize(client, user.token);
++  sql(`insert into reserve_internal.oauth_clients values ('${uuid(client.client_id)}')`);
+   const { target } = await createBusiness(token, "Africa/Johannesburg");
+   await ok(
+     await rpc(token, "save_tenant_business_settings", {
+@@ -258,11 +239,6 @@ export async function seed(published = true) {
+   };
+ }
+ export async function configureHours(f, publishedSlug = slug) {
+-  sql(
+-    "create or replace function reserve_internal.schedule_client_approved(client uuid) returns boolean language sql stable security invoker set search_path='' as $$select client='" +
+-      uuid(f.client.client_id) +
+-      "'::uuid$$",
+-  );
+   const write = (op, args) =>
+     rpc(f.token, op, { target: f.target, ...args }).then(ok);
+   await write("save_booking_defaults", { expected: 2, notice: 0, horizon: 90 });
+diff --git a/local/shared-workspace-smoke.mjs b/local/shared-workspace-smoke.mjs
+index cc52b22..a9c9f7b 100644
+--- a/local/shared-workspace-smoke.mjs
++++ b/local/shared-workspace-smoke.mjs
+@@ -52,7 +52,7 @@ try {
+     body: JSON.stringify({ name: 'Disposable Reserve ' + randomUUID(), redirect_uris: [callback],
+       client_type: 'confidential', token_endpoint_auth_method: 'client_secret_basic' }) }), 'register');
+   assert.match(client.client_id,/^[a-f0-9-]{36}$/);
+-  sql("create or replace function reserve_internal.schedule_client_approved(client uuid) returns boolean language sql stable security invoker set search_path='' as $$select client='"+client.client_id+"'::uuid$$");
++  sql(`insert into reserve_internal.oauth_clients values ('${client.client_id}')`);
+   const vars = { SUPABASE_URL: provider, SUPABASE_PUBLISHABLE_KEY: state.PUBLISHABLE_KEY,
+     VENI_ACCOUNT_MODE: 'shared', VENI_OAUTH_CLIENT_ID: client.client_id,
+     VENI_OAUTH_CLIENT_SECRET: client.client_secret, VENI_OAUTH_COOKIE_KEY: randomBytes(32).toString('base64url') };
+@@ -161,7 +161,7 @@ try {
+   assert.equal((await call(a, 'session')).status, 200);
+   globalThis.console.log('PASS shared Worker OAuth, verified sessions, tenant bootstrap/retry, settings and all private catalogues');
+ } finally {
+-  sql("create or replace function reserve_internal.schedule_client_approved(client uuid) returns boolean language sql stable security invoker set search_path='' as $$select false$$");
++  if (client?.client_id) sql(`delete from reserve_internal.oauth_clients where client_id='${client.client_id}'`);
+   server?.kill();
+   if (ownsVars) unlinkSync('.dev.vars');
+   if (client?.client_id) await auth(clientPath + '/' + client.client_id, { method: 'DELETE', headers: admin });
+diff --git a/local/workspace/admission-acceptance.mjs b/local/workspace/admission-acceptance.mjs
+index 3524bee..9303d0a 100644
+--- a/local/workspace/admission-acceptance.mjs
++++ b/local/workspace/admission-acceptance.mjs
+@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
+ import { execFileSync } from "node:child_process";
+ import console from "node:console";
+ import { randomUUID } from "node:crypto";
+-import { copyFileSync, readdirSync } from "node:fs";
++import { copyFileSync } from "node:fs";
+ import { join } from "node:path";
+ import process from "node:process";
+ import { test } from "node:test";
+@@ -20,32 +20,20 @@ import {
+ } from "../practitioner-schedules/fixture.mjs";
+ import { relations, snapshot } from "../published-catalogue/form-upgrade.mjs";
+ 
+-const stack = process.argv[2],
+-  dir = "integration/veni-publishing/supabase/migrations";
+-const [candidate] = readdirSync(dir).filter((n) =>
+-  n.endsWith("_reserve_m2_product_admission.sql"),
+-);
++const stack = process.argv[2];
++const candidate = "20261125035248_reserve_canonical_product_admission.sql";
+ const client = await registerClient(),
+   sibling = await registerClient(),
+   user = await newUser(),
+   peer = await newUser();
+ const token = await authorize(client, user.token),
+   peerToken = await authorize(client, peer.token);
+-// Disposable Account authority. Change approval as committed data while the
+-// admission function and the genuine session token stay fixed.
+-sql(`begin;
+-  create schema admission_fixture;
+-  create table admission_fixture.approved_client (id uuid primary key);
+-  revoke all on schema admission_fixture from public, anon, authenticated, service_role;
+-  create or replace function reserve_internal.schedule_client_approved(client uuid)
+-  returns boolean language sql stable security invoker set search_path='' as
+-  $$select exists(select from admission_fixture.approved_client where id=client)$$;
+-  commit`);
++assert.equal(sql("select count(*) from reserve_internal.oauth_clients"),"0");
+ const approve = (enabled) =>
+   sql(
+     enabled
+-      ? `insert into admission_fixture.approved_client values ('${uuid(client.client_id)}')`
+-      : `delete from admission_fixture.approved_client where id='${uuid(client.client_id)}'`,
++      ? `insert into reserve_internal.oauth_clients values ('${uuid(client.client_id)}')`
++      : `delete from reserve_internal.oauth_clients where client_id='${uuid(client.client_id)}'`,
+   );
+ const call = async (t, name, args = {}) => ok(await rpc(t, name, args));
+ const result = async (t, name, args) => {
+@@ -73,12 +61,24 @@ try {
+     sql(
+       `select jsonb_build_object('settings',to_jsonb(s),'history',(select jsonb_agg(to_jsonb(h) order by revision) from reserve_internal.tenant_business_settings_changes h where h.tenant_id=s.tenant_id)) from reserve_internal.tenant_business_settings s where tenant_id='${target}'`,
+     );
++  // Populate the Account-dependent records before installing the candidate.
++  await call(peerToken, "save_business_onboarding", {target:other.target, expected:0, details:{
++    email:"peer@example.invalid",phone:"",hours:Array(7).fill(null),min_notice_minutes:0,max_advance_days:30}});
++  await call(peerToken,"create_catalogue_item",{target:other.target,kind:"staff",request_key:randomUUID(),
++    attributes:{name:"Receipt",public_display_name:null,biography:null,status:"ACTIVE",public_visible:false,
++      online_bookable:true,no_preference_eligible:true,sort_order:0}});
++  sql(`begin; insert into veni_account_entitlements.organizations values ('${other.target}');
++    insert into veni_account_entitlements.reserve_businesses values ('${other.target}','${other.target}');
++    insert into veni_account_entitlements.reserve_publish_grants values
++      (gen_random_uuid(),'${other.target}','${other.target}','free_pilot',now()-interval '1 minute',now()+interval '1 hour',null);
++    commit`);
+   const actorBody = () =>
+     sql(
+-      "select md5(prosrc) from pg_proc where oid='reserve_internal.authenticated_session_user()'::regprocedure",
++      "select md5(prosrc) from pg_proc where oid='veni_account_session.is_direct()'::regprocedure",
+     );
+   await test("populated forward migration retains rows, function identities, ACLs and Account helper", () => {
+-    const tables = relations(),
++    const combinedTables = () => [...relations(), ...sql("select format('%I.%I',schemaname,tablename) from pg_tables where schemaname in ('public','performance','performance_internal','veni_account_routing','veni_account_entitlements') order by 1").split(/\r?\n/)];
++    const tables = combinedTables(),
+       before = snapshot(tables),
+       actor = actorBody();
+     const memberships = () =>
+@@ -101,7 +101,7 @@ try {
+     );
+     console.log("Pre-upgrade settings delegate fingerprint", settingsSource);
+     copyFileSync(
+-      join(dir, candidate),
++      join(stack, "pending", candidate),
+       join(stack, "supabase/migrations", candidate),
+     );
+     execFileSync(
+@@ -116,7 +116,7 @@ try {
+       ],
+       { stdio: "inherit" },
+     );
+-    assert.deepEqual(relations(), tables);
++    assert.deepEqual(combinedTables(), tables);
+     assert.equal(snapshot(tables), before);
+     assert.equal(actorBody(), actor);
+     assert.equal(metadata(), grants);
+@@ -125,7 +125,7 @@ try {
+   });
+   assert.equal(
+     sql(
+-      "select position('reserve_internal.schedule_actor()' in prosrc)>0 from pg_proc where oid='reserve_internal.save_tenant_business_settings(uuid,integer,text,text,text,text,text,text)'::regprocedure",
++      "select position('reserve_internal.authenticated_session_user()' in prosrc)>0 from pg_proc where oid='reserve_internal.settings_actor()'::regprocedure",
+     ),
+     "t",
+     "admission migration required before denial tests",
+@@ -207,7 +207,7 @@ try {
+     }
+     assert.deepEqual(await result(wrong, "list_setup_tenants", {}), []);
+     assert.equal((await result(user.token, save, attrs)).error, "unauthorized");
+-    assert.equal(await call(user.token, "current_reserve_user", {}), user.id);
++    assert.equal(await result(user.token, "current_reserve_user", {}), null);
+   });
+   await test("authenticated SQL delegates enforce admission even without the public wrapper", async () => {
+     // The genuine JWT has been checked by Auth and PostgREST. Exercise the same
+@@ -393,10 +393,5 @@ try {
+     );
+   });
+ } finally {
+-  sql(`begin;
+-    create or replace function reserve_internal.schedule_client_approved(client uuid)
+-    returns boolean language sql stable security invoker set search_path='' as $$select false$$;
+-    drop table admission_fixture.approved_client;
+-    drop schema admission_fixture;
+-    commit`);
++  approve(false);
+ }
+diff --git a/local/workspace/browser.mjs b/local/workspace/browser.mjs
+index e7833cc..4fa9f0a 100644
+--- a/local/workspace/browser.mjs
++++ b/local/workspace/browser.mjs
+@@ -1,4 +1,5 @@
+ import assert from "node:assert/strict";
++import process from "node:process";
+ import console from "node:console";
+ import { randomUUID } from "node:crypto";
+ import { mkdirSync } from "node:fs";
+@@ -18,7 +19,8 @@ export async function workspaceBrowser({
+   const { chromium } = createRequire(resolve(".tmp/edge/package.json"))(
+     "playwright-core",
+   );
+-  const browser = await chromium.launch({ channel: "msedge", headless: true });
++  const channel = process.platform === "win32" ? "msedge" : "chromium";
++  const browser = await chromium.launch({ channel, headless: true });
+   const out = resolve(".tmp/workspace-edge");
+   mkdirSync(out, { recursive: true });
+   const ctx = await browser.newContext({
+@@ -345,7 +347,7 @@ export async function workspaceBrowser({
+     );
+     assert.equal(
+       (await page.request.get(app + "/api/workspace/context")).status(),
+-      403,
++      401, // Website #35 withdraws the Reserve session identity with consent.
+     );
+     console.log(
+       "PASS lost write response and scoped revision readback, logout during delayed read, Account session expiry, consent withdrawal, database outage",
+@@ -355,7 +357,7 @@ export async function workspaceBrowser({
+     );
+     assert.deepEqual(errors, []);
+     console.log(
+-      "PASS Edge",
++      "PASS", channel,
+       browser.version(),
+       "two real sign-ins, scoped roles, dirty/pending switches, delayed reads, history, revocation, logout and zero page errors",
+     );
