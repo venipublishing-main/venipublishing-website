@@ -45,7 +45,7 @@
 .ve-core { width: 19%; box-shadow: 0 0 0 .28rem #36534b; }
 .ve-satellite { pointer-events: auto; width: 11%; left: calc(50% + var(--x)); top: calc(50% + var(--y)); }
 .ve-map img { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: contain; }
-.ve [data-identity][aria-pressed="true"] { outline: 2px solid #f5ce7e; outline-offset: 2px; }
+.ve [data-identity][data-selected] { outline: 2px solid #f5ce7e; outline-offset: 2px; }
 .ve :is(button,select,a):focus-visible { outline: 3px solid white; outline-offset: 3px; box-shadow: 0 0 0 3px #111827; }
 @keyframes ve-orbit { to { transform: rotate(1turn); } }
 @keyframes ve-upright { from { transform: translate(-50%,-50%) rotate(0); } to { transform: translate(-50%,-50%) rotate(-1turn); } }
@@ -53,6 +53,7 @@
   .ve[data-is-ready] .ve-track { animation: ve-orbit var(--period) linear infinite; }
   .ve[data-is-ready] .ve-satellite { animation: ve-upright var(--period) linear infinite; }
   .ve[data-paused] :is(.ve-track,.ve-satellite), .ve-map:focus-within :is(.ve-track,.ve-satellite),
+  .ve-map:active :is(.ve-track,.ve-satellite),
   .ve-map:hover :is(.ve-track,.ve-satellite) { animation-play-state: paused; }
 }
 .ve-infra { width: 100%; border-style: dashed; justify-content: center; flex-wrap: wrap; }
@@ -65,17 +66,39 @@
 .ve-detail strong { font: 600 1.1rem var(--brand-font-display); }
 .ve .ve-detail p { margin: .1rem 0; font: .875rem/1.35 var(--brand-font-ui); color: var(--ink); }
 .ve-family-row { margin-top: .45rem; flex-wrap: wrap; font-size: .8rem; gap: .35rem; }
-.ve-family-row button { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid #8a9489; background: #fffdf8; color: var(--ink); border-radius: .4rem; min-height: 2rem; padding: .15rem .4rem; }
+.ve-family-row a { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid #8a9489; background: #fffdf8; color: var(--ink); border-radius: .4rem; min-height: 2rem; padding: .15rem .4rem; }
 /* The map is dark, but the family buttons sit on paper. Keep selection distinct from focus. */
-.ve .ve-family-row [aria-pressed="true"] {
+.ve .ve-family-row [data-selected] {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--ink);
   outline-color: var(--ink);
 }
-.ve .ve-family-row button:focus-visible {
+.ve .ve-family-row a:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--paper);
 }
-.ve-inspector a { display: inline-block; margin-top: .45rem; color: var(--ink); text-decoration: underline; }
+.ve .ve-infra, .ve-family-row a { text-decoration: none; }
+.ve-family-row a { min-height: 2.75rem; }
+.ve-family-row img { width: 1.6rem; height: 1.6rem; }
+.ve-family-row strong { width: 100%; }
+.ve-family-row a:hover, .ve-infra:hover { text-decoration: underline; }
+.ve .ve-core:hover, .ve .ve-satellite:hover { box-shadow: 0 0 0 3px #f5ce7e; }
+.ve #ve-link {
+  display: block; text-decoration: none; color: var(--ink); }
+.ve #ve-action { display: inline-flex; align-items: center; gap: .65rem; min-height: 2.75rem;
+  margin-block: .4rem .15rem; font-weight: 700; color: var(--ink);
+  text-decoration: underline; text-underline-offset: .2em;
+}
+.ve #ve-action::after { content: '→' / ''; }
+.ve :is(#ve-link, select):focus-visible { outline-color: var(--ink); box-shadow: none; }
+.ve .ve-family-row a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ve .ve-map a:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.ve :is(a, select, button) { scroll-margin-block: 7rem 2rem; }
+.ve .ve-motion { flex: none; }
+@media (max-width: 420px) {
+  .ve-head { flex-wrap: wrap; }
+  .ve-inspector { padding: .75rem; }
+  .ve-satellite { min-width: 28px; padding: .12rem; }
+}

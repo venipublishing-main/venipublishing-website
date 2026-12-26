@@ -29,26 +29,6 @@
     motion.textContent = paused ? 'Resume motion' : 'Pause motion';
   }
 
-  function showFamily(parent, children) {
-    const row = document.createElement('div');
-    row.className = 've-family-row';
-    const name = document.createElement('strong');
-    name.textContent = parent.text + ' family';
-    row.append(name);
-    for (const child of children) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.identity = child.value;
-      const image = document.createElement('img');
-      image.src = child.dataset.image;
-      image.width = image.height = 24;
-      image.alt = '';
-      button.append(image, child.text);
-      row.append(button);
-    }
-    families.append(row);
-  }
-
   function select(id) {
     const option = identities.get(id);
     if (!option) return;
@@ -61,28 +41,22 @@
     explorer.querySelector('#ve-name').textContent = option.text;
     explorer.querySelector('#ve-description').textContent = data.role + ' \u00b7 ' + data.state;
     explorer.querySelector('#ve-lineage').textContent = lineage.join(' \u203a ');
-    link.hidden = !data.href;
-    if (data.href) link.setAttribute('href', data.href);
-    else link.removeAttribute('href');
-    families.replaceChildren();
-    for (const family of identities.values()) {
-      if (family.value === 'publishing') continue;
-      if (id !== 'publishing' && family !== option && family !== parent) continue;
-      const children = Array.from(identities.values()).filter(child => child.dataset.parent === family.value);
-      if (children.length) showFamily(family, children);
+    const root = id === 'publishing';
+    link.setAttribute('href', root ? '/platforms/' : data.href);
+    link.querySelector('#ve-action').textContent = root ? 'Explore all 20 identities' : 'Explore ' + option.text;
+    for (const row of families.children) {
+      row.hidden = !root && ![id, parent?.value].includes(row.dataset.family);
     }
-    for (const button of explorer.querySelectorAll('[data-identity]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.identity === id));
+    for (const anchor of explorer.querySelectorAll('[data-identity]')) {
+      anchor.toggleAttribute('data-selected', anchor.dataset.identity === id);
     }
   }
 
-  explorer.addEventListener('click', event => {
-    const button = event.target.closest('[data-identity]');
-    if (!button) return;
-    const fromFamily = families.contains(button);
-    select(button.dataset.identity);
-    if (fromFamily) choice.focus();
-  });
+  choice.hidden = false;
+  choice.labels[0].hidden = false;
+  explorer.querySelector('.ve-detail').hidden = false;
+  // Browsers may restore the selector after history navigation.
+  window.addEventListener('pageshow', () => select(choice.value));
   choice.addEventListener('change', () => select(choice.value));
   motion.addEventListener('click', () => { paused = !paused; updateMotion(); });
   preference.addEventListener('change', updateMotion);

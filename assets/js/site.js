@@ -480,6 +480,9 @@
 })();
 /* VENI ACCOUNT NAV STATUS V1 START */
 (() => {
+  // Keep the dedicated Kids navigation independent of the shared utility menu.
+  if (document.querySelector(".site-header .kids-brand")) return;
+
   const accountPath = "/account/";
 
   const getStoredSession = () => {

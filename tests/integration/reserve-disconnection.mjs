@@ -192,7 +192,7 @@ try {
       return route.fulfill({ response });
     }
     if (url.origin !== site) return route.abort();
-    if (['/', '/account/', '/account/settings/', '/account/sign-in/'].includes(url.pathname)) {
+    if (['/', '/account/', '/account/settings/', '/account/sign-in/', '/flow/performance/'].includes(url.pathname)) {
       return route.fulfill({ path: resolve(website, '.' + url.pathname, 'index.html') });
     }
     if (url.pathname === '/assets/js/supabase-config.js') return route.fulfill({ contentType: 'text/javascript',
